@@ -45,6 +45,7 @@ Sleep training tracker for two phones. The app is a web page on GitHub Pages. Th
 Set up the plan on **one** phone (Tonight tab, **Set up the plan**). The other phone picks it up within a minute, or right away when you open it.
 
 ## Good to know
+- The **Day** tab plans naps and feeds around each night's bedtime and adjusts as you log them. Add daycare's nap times after pickup.
 - Both of you can log the same night. Changes merge field by field, and the newest change wins.
 - No signal at 2 am? The phone keeps the log and syncs when it's back.
 - The token only works on `fade-to-sleep-data`, and only to read and save files. It's stored on each phone, never in either repo.

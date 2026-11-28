@@ -1,0 +1,2094 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fade to Sleep</title>
+<meta name="theme-color" content="#EEF0F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1C1A30" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fade to Sleep">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Young+Serif&display=swap">
+<style>
+:root{
+  color-scheme: light;
+  --page:#EEF0F6;
+  --surface:#FFFFFF;
+  --sunk:#E3E6EF;
+  --line:#D2D6E3;
+  --ink:#24213D;
+  --muted:#5C5876;
+  --lamp:#F0B45C;
+  --lamp-ink:#87500A;
+  --on-lamp:#2A2213;
+  --night-bg:#2C2546;
+  --night-ink:#F6E7CF;
+  --good:#2E7B50;
+  --ok:#8C6100;
+  --rough:#AE3658;
+  --paused:#5E6680;
+  --good-bg:#DCEFE3;
+  --ok-bg:#F6EACA;
+  --rough-bg:#F5DBE3;
+  --paused-bg:#E2E5EE;
+  --focus:#3B5BDB;
+  --serif:"Young Serif", Georgia, "Times New Roman", serif;
+  --sans:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --page:#1C1A30; --surface:#272442; --sunk:#16142A; --line:#3B3759;
+    --ink:#ECE6DA; --muted:#AAA3BF;
+    --lamp:#F0B45C; --lamp-ink:#F2C27D; --on-lamp:#2A2213;
+    --night-bg:#3A2F55; --night-ink:#F6D9A8;
+    --good:#8CCBA3; --ok:#E8C76E; --rough:#E88CA2; --paused:#9CA3BA;
+    --good-bg:#233A2F; --ok-bg:#3B3320; --rough-bg:#412534; --paused-bg:#2C2B44;
+    --focus:#A3B8FF;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --page:#1C1A30; --surface:#272442; --sunk:#16142A; --line:#3B3759;
+  --ink:#ECE6DA; --muted:#AAA3BF;
+  --lamp:#F0B45C; --lamp-ink:#F2C27D; --on-lamp:#2A2213;
+  --night-bg:#3A2F55; --night-ink:#F6D9A8;
+  --good:#8CCBA3; --ok:#E8C76E; --rough:#E88CA2; --paused:#9CA3BA;
+  --good-bg:#233A2F; --ok-bg:#3B3320; --rough-bg:#412534; --paused-bg:#2C2B44;
+  --focus:#A3B8FF;
+}
+*,*::before,*::after{box-sizing:border-box}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--page)}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.5;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--page)}
+body.locked{overflow:hidden}
+a{color:var(--lamp-ink);text-underline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.wrap{max-width:560px;margin:0 auto;padding:14px 18px calc(104px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:6px 0 10px}
+.brand{font-family:var(--serif);font-size:21px;letter-spacing:.005em}
+.top-note{display:inline-flex;align-items:center;gap:7px;background:none;border:1.5px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--muted);cursor:pointer;min-height:36px;white-space:nowrap}
+.sdot{width:9px;height:9px;border-radius:50%;background:var(--paused);display:inline-block;flex:none}
+.sdot.ok{background:var(--good)} .sdot.busy{background:var(--lamp)} .sdot.warn{background:var(--ok)} .sdot.bad{background:var(--rough)}
+.status-box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 16px}
+.status-box p:last-child{margin-bottom:0}
+input[type=text],input[type=password]{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
+h1,h2{font-family:var(--serif);font-weight:400;line-height:1.15;margin:0}
+h1{font-size:32px;margin:6px 0 12px}
+h2{font-size:27px;margin:2px 0 12px}
+h3{font-size:16px;font-weight:700;margin:18px 0 4px}
+p{margin:0 0 10px}
+.meta{font-size:15px;color:var(--muted);margin:0 0 2px}
+.small{font-size:15px;color:var(--muted)}
+.small strong{color:var(--ink)}
+
+/* Tonight hero */
+.hero{padding:6px 0 4px}
+.when{font-family:var(--serif);font-size:clamp(72px,24vw,112px);line-height:.92;letter-spacing:-.02em;margin:2px 0 4px}
+.when small{font-family:var(--sans);font-weight:700;font-size:.26em;letter-spacing:.02em;color:var(--muted);margin-left:.18em}
+.routine{list-style:none;margin:18px 0 8px;padding:0;display:grid;grid-template-columns:repeat(var(--n,4),1fr);position:relative}
+.routine::before{content:"";position:absolute;left:calc(50% / var(--n,4));right:calc(50% / var(--n,4));top:9px;height:3px;border-radius:3px;background:var(--lamp);background:linear-gradient(90deg,var(--lamp),color-mix(in srgb,var(--lamp) 14%,transparent))}
+.routine li{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+.routine .dot{width:21px;height:21px;border-radius:50%;background:var(--lamp);box-shadow:0 0 0 4px var(--page);opacity:calc(1 - var(--i) * .24)}
+.routine .dot.moon{background:var(--page);border:3px solid var(--muted);border-color:color-mix(in srgb,var(--lamp) 55%,var(--muted));opacity:1}
+.routine .rt{font-family:var(--serif);font-size:19px;margin-top:6px;line-height:1.1}
+.routine .rl{font-size:14px;color:var(--muted)}
+
+/* Status panels */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:4px 0 18px}
+.panel p:last-child{margin-bottom:0}
+.panel .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rchip{display:inline-block;font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.rchip.good{background:var(--good-bg);color:var(--good)}
+.rchip.ok{background:var(--ok-bg);color:var(--ok)}
+.rchip.rough{background:var(--rough-bg);color:var(--rough)}
+.rchip.paused,.rchip.none{background:var(--paused-bg);color:var(--paused)}
+.changes{margin:8px 0 0;padding-left:18px}
+.changes li{margin:2px 0}
+
+/* Step */
+.step{margin:22px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
+.do{margin:0;padding:0;list-style:none;counter-reset:d}
+.do li{counter-increment:d;position:relative;padding-left:32px;margin:7px 0}
+.do li::before{content:counter(d);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--lamp);color:var(--on-lamp);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.why{font-style:italic;color:var(--muted);margin-top:12px}
+
+/* Fade bars: help shrinking step by step */
+.fade{display:flex;align-items:flex-end;gap:6px;height:46px;margin:6px 0 4px}
+.fade.big{height:78px;gap:8px}
+.fade .bar{flex:1;border-radius:6px 6px 3px 3px;background:var(--lamp)}
+.fade .bar.done{opacity:.32}
+.fade .bar.now{box-shadow:0 0 0 2px var(--page),0 0 0 4px var(--lamp)}
+.fade .bar.next{background:transparent;border:2px solid var(--line)}
+.fade-legend{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}
+
+/* Progress */
+.prog{margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+.prog-row{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.pips{display:inline-flex;gap:5px}
+.pip{width:14px;height:14px;border-radius:50%;display:inline-block;background:var(--paused)}
+.pip.good{background:var(--good)} .pip.ok{background:var(--ok)} .pip.rough{background:var(--rough)}
+.pip.open{background:transparent;border:2px dashed var(--muted)}
+.ticks{display:flex;gap:4px;margin:6px 0 2px;flex-wrap:wrap}
+.tick{width:22px;height:8px;border-radius:4px;background:var(--sunk);border:1px solid var(--line)}
+.tick.done{background:var(--lamp);border-color:var(--lamp)}
+
+.nudges{list-style:none;padding:0;margin:18px 0 6px}
+.nudges li{position:relative;padding-left:20px;margin:6px 0;font-size:16px}
+.nudges li::before{content:"";position:absolute;left:2px;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--lamp)}
+
+.nap{margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+.field{display:flex;flex-direction:column;gap:4px;margin:0 0 14px}
+.field > span{font-weight:700;font-size:16px}
+.field .hint{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+input[type=time],input[type=date],input[type=number],textarea,select{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%;max-width:240px}
+textarea{max-width:none;min-height:84px;resize:vertical}
+.nap .field{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.nap input{max-width:160px}
+
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:24px 0 18px}
+.btn{appearance:none;border:0;border-radius:14px;padding:13px 16px;font-weight:700;font-size:17px;min-height:52px;cursor:pointer;text-align:center;line-height:1.25}
+.btn-primary{background:var(--lamp);color:var(--on-lamp)}
+.btn-night{background:var(--night-bg);color:var(--night-ink)}
+.btn-quiet{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.btn-danger{background:transparent;color:var(--rough);border:1.5px solid var(--rough)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn-wide{width:100%}
+.linkish{background:none;border:0;padding:0;color:var(--lamp-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-weight:700}
+
+.tip{margin:8px 0 0;padding:12px 14px;border-left:4px solid var(--lamp);background:var(--surface);border-radius:0 12px 12px 0}
+.tip .tip-h{font-weight:700;margin-bottom:2px}
+.tip p:last-child{margin:0}
+
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:inline-block}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.chip span{display:inline-block;padding:10px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);min-height:44px;line-height:22px;font-size:16px}
+.chip input:checked + span{background:var(--lamp);border-color:var(--lamp);color:var(--on-lamp);font-weight:700}
+.chip input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
+fieldset{border:0;padding:0;margin:0 0 18px;min-width:0}
+legend{font-weight:700;font-size:16px;padding:0;margin-bottom:8px}
+legend .hint{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper button{width:46px;height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-size:22px;cursor:pointer}
+.stepper output{min-width:34px;text-align:center;font-family:var(--serif);font-size:22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.three input{max-width:none}
+.err{color:var(--rough);font-weight:700;min-height:1.5em}
+
+/* Sheets */
+.sheet{position:fixed;inset:0;z-index:30;background:var(--page);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 10px) 0 calc(env(safe-area-inset-bottom,0px) + 28px)}
+.sheet-in{max-width:560px;margin:0 auto;padding:0 18px}
+.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:6px 0 16px}
+.sheet-head h2{margin:0}
+.sheet-actions{display:grid;gap:10px;margin-top:8px}
+
+/* Night overlay: dim warm red to protect night vision */
+.night{position:fixed;inset:0;z-index:40;background:#100B0B;color:#D9735C;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 12px) 0 calc(env(safe-area-inset-bottom,0px) + 30px);font-size:19px;color-scheme:dark}
+.night-in{max-width:560px;margin:0 auto;padding:0 20px}
+.night-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.nclock{font-family:var(--serif);font-size:54px;color:#E2806A;line-height:1}
+.nlead{background:#1E1311;border-radius:12px;padding:12px 14px}
+.nsteps{margin:10px 0 18px;padding-left:24px}
+.nsteps li{margin:0 0 16px;padding-left:4px}
+.nsteps strong{color:#EE9479}
+.nbtn{background:#251614;color:#EE9479;border:1px solid #4A2620;border-radius:12px;padding:10px 14px;min-height:46px;font-weight:700;cursor:pointer}
+.nrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.ntimer{font-family:var(--serif);font-size:24px}
+.ncount{display:grid;gap:10px;border-top:1px solid #3A1D18;padding-top:16px}
+.nc{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nstep{display:inline-flex;align-items:center;gap:8px}
+.nstep output{min-width:30px;text-align:center;font-family:var(--serif);font-size:26px}
+.night .small{color:#9A5546}
+
+/* Plan */
+.steps-list{list-style:none;margin:8px 0 0;padding:0}
+.steps-list > li{border-top:1px solid var(--line)}
+.steps-list summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+.steps-list summary::-webkit-details-marker{display:none}
+.steps-list .sname{font-weight:700}
+.steps-list .sname small{display:block;font-weight:400;color:var(--muted);font-size:14px}
+.steps-list .sbody{padding:0 0 12px}
+.times{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.times span{font-size:14px;padding:4px 9px;border-radius:999px;border:1.5px solid var(--line);color:var(--muted)}
+.times span.done{border-color:transparent;background:var(--sunk);text-decoration:line-through}
+.times span.now{background:var(--lamp);border-color:var(--lamp);color:var(--on-lamp);font-weight:700}
+.adjust{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.rules{padding-left:20px;margin:8px 0}
+.rules li{margin:5px 0}
+section.block{margin:26px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+section.block > h2{font-size:24px}
+
+/* History */
+.seg{display:inline-flex;background:var(--sunk);border-radius:12px;padding:3px;gap:2px;margin:4px 0 8px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:9px;padding:8px 12px;font-size:15px;cursor:pointer;color:var(--muted);min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:700}
+.chart{width:100%;height:auto;display:block;margin:4px 0 6px}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .goal{stroke:var(--muted);stroke-dasharray:4 4;stroke-width:1.2}
+.chart .ax{fill:var(--muted);font-size:11px;font-family:var(--sans)}
+.chart .band{fill:var(--lamp);opacity:.18}
+.chart .line{fill:none;stroke:var(--muted);stroke-width:1.6}
+.c-good{fill:var(--good)} .c-ok{fill:var(--ok)} .c-rough{fill:var(--rough)} .c-paused{fill:var(--paused);opacity:.6} .c-wake{fill:var(--lamp)} .c-miss{fill:var(--muted);opacity:.5}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.hlist{list-style:none;margin:10px 0 0;padding:0}
+.hlist li{border-top:1px solid var(--line)}
+.hbtn{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;background:none;border:0;padding:12px 2px;cursor:pointer}
+.hbtn .hdate{font-weight:700}
+.hbtn .hsub{grid-column:1;font-size:14px;color:var(--muted)}
+.hbtn .rchip{grid-column:2;grid-row:1 / span 2;align-self:center}
+
+/* Guide */
+.guide details{border-top:1px solid var(--line)}
+.guide summary{cursor:pointer;list-style:none;padding:15px 0;font-family:var(--serif);font-size:21px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::after{content:"+";font-family:var(--sans);color:var(--muted);font-size:24px;line-height:1}
+.guide details[open] summary::after{content:"\2212"}
+.guide ul{padding-left:20px;margin:0 0 16px}
+.guide li{margin:6px 0}
+.guide .src{font-size:14px;color:var(--muted)}
+
+/* Bottom tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,1fr)}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 4px;text-decoration:none;color:var(--muted);font-size:12px;border-radius:10px;min-height:50px}
+.tabs svg{width:24px;height:24px}
+.tabs a[aria-current="page"]{color:var(--ink);font-weight:700}
+.tabs a[aria-current="page"] svg{color:var(--lamp-ink)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--ink);color:var(--page);padding:10px 16px;border-radius:12px;font-size:15px;max-width:92vw;text-align:center}
+.toast.dim{background:#251614;color:#EE9479;border:1px solid #4A2620}
+.loading{padding:40px 0;color:var(--muted)}
+/* Day tab */
+.dayhead{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin:2px 0 6px}
+.dayhead h1{margin:0}
+.dayhead .meta{margin:2px 0 0}
+.btn.sm{min-height:46px;min-width:46px;padding:6px 12px;font-size:24px;line-height:1}
+.dayopts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0 4px}
+.toggle{display:inline-flex;background:var(--sunk);border-radius:12px;padding:3px;gap:2px}
+.toggle button{border:0;background:transparent;border-radius:9px;padding:8px 14px;font-size:15px;cursor:pointer;color:var(--muted);min-height:40px}
+.toggle button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:700}
+.wakefield{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0}
+.wakefield input{max-width:160px}
+.next{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--lamp);border-radius:14px;padding:14px 16px;margin:12px 0 14px}
+.next .nt{font-family:var(--serif);font-size:23px;line-height:1.2;margin:0 0 6px}
+.next p{margin:0 0 10px}
+.next p:last-child{margin-bottom:0}
+.next .row{display:flex;flex-wrap:wrap;gap:8px}
+.strip{width:100%;height:auto;display:block;margin:6px 0 2px}
+.strip .base{stroke:var(--line);stroke-width:3;stroke-linecap:round}
+.strip .nap{fill:var(--lamp)}
+.strip .napplan{fill:none;stroke:var(--lamp-ink);stroke-width:1.5;stroke-dasharray:4 3}
+.strip .nightb{fill:var(--night-bg)}
+.strip .milk{fill:var(--paused)}
+.strip .meal{fill:var(--good)}
+.strip .now{stroke:var(--rough);stroke-width:2}
+.strip .ax{fill:var(--muted);font-size:11px;font-family:var(--sans)}
+.addrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 8px}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.quick .btn{min-height:44px;padding:9px 14px;font-size:15px}
+.itin{list-style:none;margin:12px 0 0;padding:0;position:relative}
+.itin::before{content:"";position:absolute;left:83px;top:12px;bottom:12px;width:2px;background:var(--line)}
+.itin li{display:grid;grid-template-columns:68px 18px 1fr auto;gap:0 8px;align-items:start;padding:7px 0}
+.itin .it{font-family:var(--serif);font-size:15px;text-align:right;padding-top:2px;white-space:nowrap}
+.itin .ib{width:16px;height:16px;border-radius:50%;margin-top:4px;position:relative;z-index:1;background:var(--page);border:2px dashed var(--muted)}
+.itin .actual .ib{border-style:solid}
+.itin .k-nap .ib{border-color:var(--lamp-ink)}
+.itin .actual.k-nap .ib{background:var(--lamp);border-color:var(--lamp)}
+.itin .k-milk .ib{border-color:var(--paused)}
+.itin .actual.k-milk .ib{background:var(--paused);border-color:var(--paused)}
+.itin .k-meal .ib{border-color:var(--good);border-radius:4px}
+.itin .actual.k-meal .ib{background:var(--good)}
+.itin .k-wake .ib{border-color:var(--ink)}
+.itin .actual.k-wake .ib{background:var(--ink)}
+.itin .k-routine .ib,.itin .k-crib .ib{background:var(--night-bg);border:2px solid var(--night-bg)}
+.itin .id strong{display:block;font-weight:700}
+.itin .planned .id strong{font-weight:400;color:var(--muted)}
+.itin .k-routine .id strong,.itin .k-crib .id strong{font-weight:700;color:var(--ink)}
+.itin .id small{display:block;font-size:14px;color:var(--muted)}
+.itin .ie{background:none;border:0;color:var(--lamp-ink);font-weight:700;cursor:pointer;padding:2px 4px;min-height:34px;font-size:15px}
+.welcome p{font-size:18px}
+@media (max-width:360px){ .adjust,.actions,.two{grid-template-columns:1fr} .three{grid-template-columns:1fr 1fr} }
+@media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Fade to Sleep</div>
+    <button type="button" class="top-note" id="topNote" data-act="sync" aria-label="Sync status"></button>
+  </header>
+  <main id="view"></main>
+</div>
+<nav class="tabs" aria-label="Sections">
+  <a href="#tonight" data-tab="tonight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z"/></svg><span>Tonight</span></a>
+  <a href="#day" data-tab="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg><span>Day</span></a>
+  <a href="#history" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 20v-6M11 20V8M16 20v-9M20 20v-4"/></svg><span>History</span></a>
+  <a href="#plan" data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h4v-4h4v-4h4V8h4V4"/></svg><span>Plan</span></a>
+  <a href="#guide" data-tab="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19"/></svg><span>Guide</span></a>
+</nav>
+<div id="sheet"></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>
+(function(){
+'use strict';
+
+/* ===== ENGINE START ===== */
+function pad(n){ return String(n).padStart(2,'0'); }
+function keyOf(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function validKey(k){ return typeof k==='string' && /^\d{4}-\d{2}-\d{2}$/.test(k); }
+function parseKey(k){ var p=k.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+function addDays(k,n){ var d=parseKey(k); d.setDate(d.getDate()+n); return keyOf(d); }
+function nightKey(now){ now=now||new Date(); return keyOf(new Date(now.getTime()-12*3600000)); }
+function toMin(t){ if(typeof t!=='string'||!/^\d{1,2}:\d{2}$/.test(t)) return null; var p=t.split(':').map(Number); if(p[0]>23||p[1]>59) return null; return p[0]*60+p[1]; }
+function fromMin(m){ m=((Math.round(m)%1440)+1440)%1440; return pad(Math.floor(m/60))+':'+pad(m%60); }
+
+var STEPS = [
+ { id:'rock', short:'Rock to sleep', title:'Feed first, rock to sleep',
+   bed:['Feed at the start of the routine with the lights on. Keep him awake the whole feed: talk to him, burp him, switch sides.',
+        'Brush his teeth, then diaper and PJs, books, and prayers in the dim room.',
+        'Rock or hold him until he’s asleep, then lay him in the crib.'],
+   fuss:'Rock as long as he needs. The only change for now: milk is no longer the last thing before sleep.',
+   night:'Rock or hold him before you offer milk. Feed only if it fits your night feed plan.',
+   why:'Breaking the link between milk and falling asleep comes first. It’s the biggest habit to change.' },
+ { id:'short', short:'Short rock', title:'Short rock, then crib awake',
+   bed:['Same routine. After prayers, rock 1 to 3 minutes while you sing the same short song.',
+        'Lay him in the crib awake and calm, and say your goodnight line.',
+        'Pat, shush, or rub his tummy until he falls asleep.'],
+   fuss:'Keep patting and shushing. If he gets really worked up, pick him up just until he’s calm, then back down awake. Don’t let him fall asleep on you.',
+   night:'Same as bedtime: pat and shush in the crib. Pick him up only to calm him, then back down awake.',
+   why:'The big one. From here on he falls asleep in the crib, not in your arms.' },
+ { id:'hand', short:'Still hand', title:'Still hand, no patting',
+   bed:['Lay him in the crib awake and sit right next to it.',
+        'Rest a still hand on his chest or back. No patting, no rocking.',
+        'Once he settles, slowly take your hand away.'],
+   fuss:'Hand back on and a soft “shh.” A few pats only to calm a big cry, then still again. Try not to pick him up.',
+   night:'Still hand and a soft shush, then hand off once he’s calm.',
+   why:'Touch is the next thing to fade. A still hand is less of a crutch than patting.' },
+ { id:'still', short:'Like a rock', title:'Like a rock by the crib',
+   bed:['Lay him down awake, say your goodnight line, then sit or stand by the crib.',
+        'No touching. Stay calm and boring. Looking down or closing your eyes helps.',
+        'If he’s upset, a soft “shh” or “night night.” Nothing more.'],
+   fuss:'Voice first. If he’s standing and upset, lay him down once, then go back to being still.',
+   night:'Lay him down if he’s standing, a soft shush, then stay still by the crib until he’s asleep. No picking up.',
+   why:'Your milestone: he falls asleep with you there but not helping.' },
+ { id:'half', short:'Halfway out', title:'Halfway to the door',
+   bed:['Same goodnight line, then sit halfway between the crib and the door.',
+        'Stay quiet and still. A soft “shh” from your spot if he’s upset.'],
+   fuss:'Stay in your spot. Go to the crib only to lay him down if he’s standing and stuck, then go back.',
+   night:'Respond from the same spot as bedtime: halfway to the door.',
+   why:'Now your presence fades, a few feet at a time.' },
+ { id:'door', short:'Doorway', title:'At the doorway',
+   bed:['Same goodnight line, then sit in the doorway where he can still see you.',
+        'Quiet and still until he’s asleep.'],
+   fuss:'A calm voice from the doorway. Same short phrase every time.',
+   night:'Go to the doorway, not the crib. Short phrase, then stay there until he’s asleep.',
+   why:'He can see you, but you’re no longer part of falling asleep.' },
+ { id:'out', short:'Out of the room', title:'Out of the room',
+   bed:['Lay him down awake, say your goodnight line, and walk out.',
+        'Fussing and babbling are fine. Let him work on it.',
+        'If he truly cries, wait about 5 minutes, then a quick check from the doorway: “Shh, it’s sleepy time. I love you.” Leave again, and make each wait a little longer.'],
+   fuss:'Short doorway checks only. No picking up, no lights.',
+   night:'Wait about 5 minutes. If he’s still crying, a quick doorway check, then leave.',
+   why:'The goal: he puts himself to sleep, so he can put himself back to sleep at 2 am.' }
+];
+var DONE_STEP = { title:'He falls asleep on his own',
+  bed:['Same routine and goodnight line. Lay him down awake and walk out.','Keep everything the same every night. That’s what keeps it working.'],
+  fuss:'Short doorway checks only if he truly cries.',
+  night:'Wait a few minutes. A quick doorway check only if he’s still crying.' };
+var DEFAULTS = { startDate:null, wakeTime:'06:30', routineStart:'20:15', feedMin:15, teethMin:5, booksMin:10, prayersMin:5, targetCrib:'19:00', nightsPerStep:3, unlockAfter:'still', feedPlan:'keep1' };
+var UNLOCK_STILL = 3;
+
+function normalizeSettings(raw){
+  var s = Object.assign({}, DEFAULTS, raw || {});
+  function int(v, lo, hi, d){ v = parseInt(v, 10); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; }
+  s.feedMin = int(s.feedMin, 0, 60, DEFAULTS.feedMin);
+  s.teethMin = int(s.teethMin, 0, 20, DEFAULTS.teethMin);
+  s.booksMin = int(s.booksMin, 0, 45, DEFAULTS.booksMin);
+  s.prayersMin = int(s.prayersMin, 0, 30, DEFAULTS.prayersMin);
+  s.nightsPerStep = int(s.nightsPerStep, 2, 5, DEFAULTS.nightsPerStep);
+  if (toMin(s.wakeTime) == null) s.wakeTime = DEFAULTS.wakeTime;
+  if (toMin(s.routineStart) == null) s.routineStart = DEFAULTS.routineStart;
+  if (toMin(s.targetCrib) == null) s.targetCrib = DEFAULTS.targetCrib;
+  if (s.unlockAfter !== 'still' && s.unlockAfter !== 'out') s.unlockAfter = 'still';
+  if (['keep1','wean','none'].indexOf(s.feedPlan) < 0) s.feedPlan = 'keep1';
+  if (!validKey(s.startDate)) s.startDate = null;
+  return s;
+}
+function routineLen(s){ return s.feedMin + s.teethMin + s.booksMin + s.prayersMin; }
+function baseCrib(s){ return toMin(s.routineStart) + routineLen(s); }
+function routineTimes(s, crib){ var start = crib - routineLen(s); return { start:start, teeth:start + s.feedMin, books:start + s.feedMin + s.teethMin, prayers:start + s.feedMin + s.teethMin + s.booksMin, crib:crib }; }
+function isComplete(e){ return !!e && typeof e.latency === 'number' && !!e.help && !!e.cry; }
+
+function rateNight(e, dm, late){
+  var lat = e.latency;
+  var latPts = lat <= 15 ? 2 : lat <= 30 ? 1 : 0;
+  var helpPts = (e.help === 'less' || e.help === 'same') ? 2 : e.help === 'more' ? 1 : 0;
+  var cryPts = (e.cry === 'none' || e.cry === 'fuss') ? 2 : e.cry === 'some' ? 1 : 0;
+  var rating;
+  if (e.help === 'old') rating = 'rough';
+  else {
+    var t = latPts + helpPts + cryPts;
+    rating = t >= 5 ? 'good' : t >= 3 ? 'ok' : 'rough';
+    if (e.help === 'more' && rating === 'good') rating = 'ok';
+  }
+  var w3 = (dm && dm.w3 != null) ? dm.w3 : null;
+  var shortStretch = w3 != null && w3 < 150;
+  var longStretch = w3 != null && w3 > (late ? 360 : 300);
+  var shortDay = !!(dm && dm.naps >= 2 && dm.total != null && dm.total < 105);
+  var napFlag = shortStretch ? 'short' : longStretch ? 'long' : shortDay ? 'shortday' : null;
+  var calmAwake = lat > 30 && (e.cry === 'none' || e.cry === 'fuss') && (e.help === 'less' || e.help === 'same') && !shortStretch;
+  return { rating:rating, latency:lat, cry:e.cry, help:e.help, calmAwake:calmAwake, w3:w3, daySleep:dm ? dm.total : null, napFlag:napFlag, excused:rating === 'rough' && !!napFlag };
+}
+function countGood(arr){ return arr.filter(function(x){ return x.rating === 'good'; }).length; }
+function decideFade(win, N){
+  var n = win.length, last = win[n-1];
+  if (n >= 2 && last.rating === 'rough' && !last.excused && win[n-2].rating === 'rough' && !win[n-2].excused) return 'back';
+  if (n >= N && countGood(win.slice(-N)) >= Math.max(1, N-1) && last.rating !== 'rough') return 'next';
+  if (n >= N + 2 && win.slice(-3).every(function(x){ return x.rating !== 'rough'; })) return 'next';
+  return null;
+}
+function decideBed(win, N, unlocked, crib, target, maxCrib){
+  var n = win.length, last = win[n-1];
+  if (win.slice(-3).filter(function(x){ return x.calmAwake; }).length >= 2 && crib < maxCrib) return 'later';
+  if (!unlocked || crib <= target) return null;
+  if (n >= 2 && win.slice(-2).every(function(x){ return x.rating === 'good' && x.latency <= 15; })) return 'earlier';
+  if (n >= N && countGood(win.slice(-N)) >= Math.max(1, N-1) && last.rating !== 'rough') return 'earlier';
+  return null;
+}
+function applyFade(st, kind){
+  if (kind === 'next'){ st.step++; if (st.step >= STEPS.length){ st.step = STEPS.length - 1; st.fadeDone = true; } }
+  else if (kind === 'back'){ st.step = Math.max(0, st.step - 1); }
+  st.fadeWin = [];
+}
+function applyBed(st, kind, target, maxCrib){
+  if (kind === 'earlier') st.crib = Math.max(target, st.crib - 15);
+  else if (kind === 'later') st.crib = Math.min(maxCrib, st.crib + 15);
+  st.bedWin = [];
+}
+function applyManual(st, kind, base, target){
+  if (kind === 'next'){ if (st.fadeDone) return null; applyFade(st, 'next'); st.stepNights = 0; return kind; }
+  if (kind === 'back'){ if (st.fadeDone){ st.fadeDone = false; st.step = STEPS.length - 1; st.fadeWin = []; } else applyFade(st, 'back'); st.stepNights = 0; return kind; }
+  if (kind === 'earlier'){ st.crib = Math.max(target, st.crib - 15); st.bedWin = []; st.bedNights = 0; return kind; }
+  if (kind === 'later'){ st.crib = Math.min(base + 60, st.crib + 15); st.bedWin = []; st.bedNights = 0; return kind; }
+  return null;
+}
+function runPlan(rawSettings, events, nights, todayK, days){
+  var s = normalizeSettings(rawSettings);
+  var N = s.nightsPerStep, base = baseCrib(s), target = toMin(s.targetCrib), maxCrib = base + 30;
+  var unlockIdx = s.unlockAfter === 'out' ? STEPS.length - 1 : UNLOCK_STILL;
+  var st = { step:0, fadeDone:false, fadeWin:[], crib:base, bedWin:[], stepNights:0, stepHist:[], bedNights:0, bedHist:[] };
+  var P = { s:s, N:N, base:base, target:target, maxCrib:maxCrib, unlockIdx:unlockIdx, timeline:[], st:st, started:!!s.startDate };
+  if (!s.startDate || !validKey(todayK)) return P;
+  var evBy = {};
+  (Array.isArray(events) ? events : []).forEach(function(ev){ if (ev && validKey(ev.date) && typeof ev.kind === 'string'){ (evBy[ev.date] = evBy[ev.date] || []).push(ev); } });
+  var k = s.startDate, n = 0;
+  while (k <= todayK && n < 1000){
+    n++;
+    var dk = k;
+    var manual = [];
+    (evBy[k] || []).slice().sort(function(a,b){ return (a.ts||0) - (b.ts||0); }).forEach(function(ev){ var m = applyManual(st, ev.kind, base, target); if (m) manual.push(m); });
+    var unlocked = st.fadeDone || st.step > unlockIdx;
+    var planned = { night:n, step:st.step, fadeDone:st.fadeDone, crib:st.crib, unlocked:unlocked, fadeWin:st.fadeWin.slice(), bedWin:st.bedWin.slice() };
+    var e = nights ? nights[k] : null;
+    var rec = { date:k, planned:planned, entry:e || null, rating:null, r:null, counted:false, paused:false, changes:[], manual:manual };
+    P.timeline.push(rec);
+    k = addDays(k, 1);
+    var cribActual = (e && toMin(e.crib) != null) ? toMin(e.crib) : st.crib;
+    rec.dm = dayMetrics(days ? days[dk] : null, e, cribActual);
+    if (e && Array.isArray(e.pause) && e.pause.length){ rec.paused = true; continue; }
+    if (!isComplete(e)) continue;
+    var r = rateNight(e, rec.dm, !unlocked || (st.crib - target >= 60));
+    rec.r = r; rec.rating = r.rating; rec.counted = true;
+    st.stepNights++; if (unlocked) st.bedNights++;
+    var fade = null;
+    if (!st.fadeDone){ st.fadeWin.push(r); fade = decideFade(st.fadeWin, N); }
+    st.bedWin.push(r);
+    var bed = decideBed(st.bedWin, N, unlocked, st.crib, target, maxCrib);
+    if (fade === 'back' && st.step === 0){
+      fade = null; st.fadeWin = [];
+      if (st.crib < maxCrib) bed = 'later';
+      rec.changes.push({ track:'fade', kind:'stay0' });
+    }
+    if (fade){
+      if (fade === 'next') st.stepHist.push(st.stepNights);
+      applyFade(st, fade); st.stepNights = 0;
+      rec.changes.push({ track:'fade', kind:fade, step:st.step, fadeDone:st.fadeDone });
+      if (bed === 'earlier') bed = null;
+    }
+    if (bed){
+      if (bed === 'earlier') st.bedHist.push(st.bedNights);
+      applyBed(st, bed, target, maxCrib); st.bedNights = 0;
+      rec.changes.push({ track:'bed', kind:bed, crib:st.crib });
+    }
+  }
+  return P;
+}
+function projectPlan(P, fromK){
+  var st = P.st, N = P.N;
+  function avg(a){ return a.length ? a.reduce(function(x,y){ return x + y; }, 0) / a.length : 0; }
+  var paceA = Math.round(Math.min(3*N, Math.max(N, avg(st.stepHist) || N)));
+  var paceB = Math.round(Math.min(3*N, Math.max(2, avg(st.bedHist) || N)));
+  var lastIdx = STEPS.length - 1;
+  var curLeft = Math.max(1, paceA - st.fadeWin.length);
+  function untilStart(t){ return (st.fadeDone || t <= st.step) ? 0 : curLeft + (t - st.step - 1) * paceA; }
+  var ladderDone = st.fadeDone ? 0 : (st.step === lastIdx ? curLeft : untilStart(lastIdx) + paceA);
+  var unlocked = st.fadeDone || st.step > P.unlockIdx;
+  var unlockIn = unlocked ? 0 : (P.unlockIdx >= lastIdx ? ladderDone : untilStart(P.unlockIdx + 1));
+  var movesLeft = Math.max(0, Math.ceil((st.crib - P.target) / 15));
+  var bedIn = 0;
+  if (movesLeft){ var first = unlocked ? Math.max(1, paceB - st.bedWin.length) : 1; bedIn = unlockIn + first + (movesLeft - 1) * paceB; }
+  return { paceA:paceA, paceB:paceB, outIn:untilStart(lastIdx), ladderDone:ladderDone, unlockIn:unlockIn, movesLeft:movesLeft, bedIn:bedIn,
+    outDate:addDays(fromK, untilStart(lastIdx)), bedDate:addDays(fromK, bedIn) };
+}
+
+/* Naps and feeds: one day, planned backward from tonight's crib time */
+var DAYCFG = { w1:[150, 210], w2:[165, 225], nap:[60, 75, 105] };
+function napMins(n){ var a = toMin(n.start), b = toMin(n.end); if (a == null || b == null) return null; var d = b - a; return (d > 0 && d < 360) ? d : null; }
+function dayMetrics(day, night, crib){
+  var naps = (day && day.naps) ? day.naps.filter(function(x){ return napMins(x) != null; }) : [];
+  var total = naps.reduce(function(a, x){ return a + napMins(x); }, 0);
+  var lastEnd = naps.length ? Math.max.apply(null, naps.map(function(x){ return toMin(x.end); })) : null;
+  if (lastEnd == null && night && toMin(night.napEnd) != null) lastEnd = toMin(night.napEnd);
+  var w3 = (lastEnd != null && crib != null && crib > lastEnd) ? crib - lastEnd : null;
+  return { naps:naps.length, total:naps.length ? total : null, lastEnd:lastEnd, w3:w3 };
+}
+function sweetSpot(timeline){
+  var pts = [];
+  (timeline || []).slice(-28).forEach(function(r){ if (r.counted && r.r && r.r.w3 != null) pts.push({ w:r.r.w3, s:r.rating === 'good' ? 2 : r.rating === 'ok' ? 1 : 0 }); });
+  if (pts.length < 6) return { n:pts.length };
+  var best = null;
+  for (var lo = 120; lo <= 390; lo += 15){
+    var hi = lo + 60, inb = pts.filter(function(p){ return p.w >= lo && p.w < hi; });
+    if (inb.length < 3) continue;
+    var mean = inb.reduce(function(a, p){ return a + p.s; }, 0) / inb.length;
+    if (!best || mean > best.mean + 0.001 || (Math.abs(mean - best.mean) <= 0.001 && inb.length > best.count)) best = { lo:lo, hi:hi, mid:lo + 30, mean:mean, count:inb.length };
+  }
+  if (!best) return { n:pts.length };
+  best.n = pts.length;
+  return best;
+}
+function stretchTarget(late, spot){
+  var g = late ? [225, 270, 300] : [195, 225, 255];
+  if (!spot || !spot.mid || spot.n < 6) return { lo:g[0], mid:g[1], hi:g[2], personal:false };
+  var w = Math.min(1, (spot.n - 4) / 8);
+  var mid = Math.round((g[1] * (1 - w) + spot.mid * w) / 5) * 5;
+  mid = Math.max(195, Math.min(330, mid));
+  return { lo:mid - 30, mid:mid, hi:mid + 30, personal:true };
+}
+function r5(m){ return Math.round(m / 5) * 5; }
+function spreadDay(anchor, C, ranges, lens){
+  // Fill the time from anchor to crib: awake windows (ranges, the last is the bedtime stretch) and naps (lens).
+  var m = lens.length, out = { starts:[], ends:[], w3:null, longBy:0, shortBy:0 };
+  var sLo = 0, sHi = 0; ranges.forEach(function(r){ sLo += r[0]; sHi += r[1]; });
+  var span = C - anchor, napT = lens.reduce(function(a, b){ return a + b; }, 0), awake = span - napT, f;
+  if (awake > sHi){
+    var ex = awake - sHi, add = Math.min(ex, lens.reduce(function(a, L){ return a + Math.max(0, DAYCFG.nap[2] - L); }, 0));
+    lens = lens.map(function(L){ return L + add / m; }); awake -= add;
+    f = 1; out.longBy = Math.max(0, awake - sHi);
+  } else if (awake < sLo){
+    var lk = sLo - awake, cut = Math.min(lk, lens.reduce(function(a, L){ return a + Math.max(0, L - DAYCFG.nap[0]); }, 0));
+    lens = lens.map(function(L){ return L - cut / m; }); awake += cut;
+    f = 0; out.shortBy = Math.max(0, sLo - awake);
+  } else f = (awake - sLo) / (sHi - sLo);
+  var t = anchor;
+  for (var i = 0; i < m; i++){
+    t += ranges[i][0] + f * (ranges[i][1] - ranges[i][0]);
+    out.starts.push(r5(t)); t += lens[i]; out.ends.push(r5(t));
+  }
+  out.w3 = C - out.ends[m - 1];
+  return out;
+}
+function solveDay(o){
+  var C = o.crib, W = o.wake, S = o.target, now = o.now;
+  var naps = (o.naps || []).filter(function(x){ return x.start != null; }).sort(function(a, b){ return a.start - b.start; });
+  var done = naps.filter(function(x){ return x.end != null && x.end > x.start; });
+  var prog = naps.filter(function(x){ return x.end == null; }).pop() || null;
+  var res = { slots:[], w3:null, longBy:0, shortBy:0, capAt:null, noRoom:false };
+  done.forEach(function(x, i){ res.slots.push({ n:i + 1, start:x.start, end:x.end, actual:true, id:x.id }); });
+  if (prog){
+    var idx = done.length + 1, cap = prog.start + DAYCFG.nap[2];
+    cap = idx >= 2 ? Math.min(cap, C - S.lo) : Math.min(cap, C - S.lo - DAYCFG.w2[0] - DAYCFG.nap[0]);
+    cap = r5(Math.max(cap, prog.start + 30));
+    var pred = Math.min(prog.start + DAYCFG.nap[1], cap);
+    if (now != null) pred = Math.max(pred, now);
+    res.capAt = cap;
+    res.slots.push({ n:idx, start:prog.start, end:pred, live:true, id:prog.id });
+  }
+  var count = res.slots.length, sp;
+  if (count === 0){
+    sp = spreadDay(W, C, [DAYCFG.w1, DAYCFG.w2, [S.lo, S.hi]], [DAYCFG.nap[1], DAYCFG.nap[1]]);
+    res.slots.push({ n:1, start:sp.starts[0], end:sp.ends[0], planned:true });
+    res.slots.push({ n:2, start:sp.starts[1], end:sp.ends[1], planned:true });
+    res.w3 = sp.w3; res.longBy = sp.longBy; res.shortBy = sp.shortBy;
+  } else if (count === 1){
+    var first = res.slots[0], len1 = first.end - first.start;
+    var w2r = len1 < 45 ? [150, 195] : DAYCFG.w2;
+    var L2 = Math.max(60, Math.min(105, 165 - len1));
+    if (C - first.end < w2r[0] + 20 + S.lo){ res.noRoom = true; res.w3 = C - first.end; }
+    else {
+      sp = spreadDay(first.end, C, [w2r, [S.lo, S.hi]], [L2]);
+      res.slots.push({ n:2, start:sp.starts[0], end:sp.ends[0], planned:true });
+      res.w3 = sp.w3; res.longBy = sp.longBy; res.shortBy = sp.shortBy;
+    }
+  } else {
+    res.w3 = C - res.slots[res.slots.length - 1].end;
+  }
+  if (res.w3 != null){ res.longBy = Math.max(res.longBy, res.w3 - S.hi, 0); res.shortBy = Math.max(res.shortBy, S.lo - res.w3, 0); }
+  return res;
+}
+function planFeeds(o){
+  function isMilk(f){ return f.type === 'bottle' || f.type === 'nurse'; }
+  var logged = (o.logged || []).map(function(f){ return { t:toMin(f.t), type:f.type, amt:f.amt, size:f.size, id:f.id }; }).filter(function(f){ return f.t != null; });
+  var sl = o.slots || [], R = o.routineStart, list = [];
+  list.push({ t:o.wake + 10, cat:'milk', label:'Milk when he wakes' });
+  list.push({ t:o.wake + 60, cat:'meal', label:'Breakfast' });
+  if (sl[0]) list.push({ t:sl[0].end + 10, cat:'milk', label:'Milk after nap 1' });
+  if (sl[0] && sl[1]){ var lunch = sl[0].end + 90; list.push({ t:lunch < sl[1].start - 30 ? lunch : sl[0].end + 40, cat:'meal', label:'Lunch' }); }
+  if (sl[1]){
+    var after2 = sl[1].end + 10;
+    if (R - after2 >= 150) list.push({ t:after2, cat:'milk', label:'Milk after nap 2' });
+    else list.push({ t:after2, cat:'meal', label:'Snack after nap 2. Save milk for bedtime.' });
+  }
+  var dinner = Math.max(R - 75, sl[1] ? sl[1].end + 40 : R - 75);
+  if (dinner <= R - 30) list.push({ t:dinner, cat:'meal', label:'Dinner' });
+  list.push({ t:R, cat:'milk', label:'Bedtime feed', fixed:true });
+  list.forEach(function(x){ x.covered = logged.some(function(f){ return (x.cat === 'milk' ? isMilk(f) : f.type === 'solids') && Math.abs(f.t - x.t) <= 60; }); });
+  var milk = logged.filter(isMilk);
+  var close = milk.filter(function(f){ return f.t > R - 150 && f.t < R - 10; });
+  var oz = milk.filter(function(f){ return f.type === 'bottle' && f.amt; }).reduce(function(a, f){ return a + f.amt; }, 0);
+  return { list:list.sort(function(a, b){ return a.t - b.t; }), milkCount:milk.length, mealCount:logged.filter(function(f){ return f.type === 'solids'; }).length, oz:oz, close:close };
+}
+/* ===== ENGINE END ===== */
+
+/* ===== Content ===== */
+var HELP = { less:'Less than the step', same:'The step', more:'A bit more', old:'Old way' };
+var CRY = { none:'None', fuss:'Fussing, under 5 min', some:'Crying 5 to 15 min', lots:'Crying over 15 min' };
+var CRY_SUM = { none:'No crying', fuss:'Fussed under 5 min', some:'Cried 5 to 15 min', lots:'Cried over 15 min' };
+var NIGHTUSE = { step:'Yes', mostly:'Mostly', old:'Fed or rocked back' };
+var PAUSE = { sick:'Sick', shots:'Shots', travel:'Travel', other:'Other' };
+var WHO = { dad:'Dad', mom:'Mom', both:'Both' };
+var RATING = { good:'Good', ok:'Okay', rough:'Rough', paused:'Paused' };
+var LATS = [5,10,15,20,30,45,60];
+var NAPWHERE = { daycare:'Daycare', crib:'Crib at home', go:'Car or stroller', held:'Held' };
+var NAPHOW = { own:'On his own', help:'With help', fed:'Fed to sleep' };
+var FEEDTYPE = { bottle:'Bottle', nurse:'Nursed', solids:'Solids' };
+var SOLIDSIZE = { little:'A little', some:'Some', lots:'A lot' };
+var FEEDPLAN = {
+  keep1:{ name:'Keep one feed', text:'Pick one window, for example the first waking after 1 am, and feed only then. Lights low, keep him awake while he eats, then back in the crib awake and use tonight’s step.' },
+  wean:{ name:'Wean night feeds', text:'Make the feed a little smaller every 2 nights: about 1 oz less from a bottle, or 2 minutes shorter nursing. Once it’s down to about 2 oz or under 5 minutes, drop it and use tonight’s step instead.' },
+  none:{ name:'No night feeds', text:'Your pediatrician said he doesn’t need them. Comfort him with tonight’s step, not milk, and make sure he gets plenty of milk during the day.' }
+};
+var TIPS = [
+  'Use the exact same goodnight line every night, at bedtime and at 2 am. It becomes his cue.',
+  'Feed in a bright room. Dozing while eating rebuilds the old habit.',
+  'The second night of a new step is often the hardest. Hold steady.',
+  'Keep your voice low and boring. Exciting means awake.',
+  'Practice pulling up and sitting back down during playtime so he can do it in the crib.',
+  'Peekaboo and quick, cheerful goodbyes during the day help with separation worries.',
+  'Morning daylight and outside time help set his body clock.',
+  'Wait a few minutes before going in at night. Many wakings end on their own.',
+  'Whoever does bedtime, do the same step the same way.',
+  'White noise goes across the room on low, never on the crib rail.',
+  'If he’s standing, lay him down once, then go back to your step.',
+  'A bad night isn’t a reset. The plan adjusts; your job is to stay consistent.',
+  'Don’t pause for teething alone. Filmed sleep studies show teething nights look the same.',
+  'Keep the morning wake up within about 30 minutes of the same time, weekends too.',
+  'Feed after naps, not into them. Milk when he wakes keeps eating and sleeping apart.',
+  'Short-nap day? An earlier bedtime beats an overtired one.',
+  'Brush his teeth right after the bedtime feed. It makes a clean break between milk and sleep.'
+];
+
+/* ===== State ===== */
+var LS_DOC = 'fts-doc-v2', LS_GH = 'fts-github-v1', LS_OLD = 'fade-to-sleep-v1';
+var DATA_PATH = 'sleep-log.json', API = 'https://api.github.com';
+var NIGHT_FIELDS = ['who','crib','latency','help','cry','wakings','feeds','nightUse','wake','napEnd','pause','notes'];
+var TOKEN_LINK = 'https://github.com/settings/personal-access-tokens/new?name=' + encodeURIComponent('Fade to Sleep sync') + '&description=' + encodeURIComponent('Lets the Fade to Sleep app read and save the sleep log') + '&expires_in=366&contents=write';
+var store = { settings:null, events:[], nights:{}, days:{} };
+var doc = null, gh = null, syncState = { state:'off', at:0, repoEmpty:false };
+var syncing = false, syncAgain = false, syncTimer = null, localVersion = 0;
+var readOnly = false, loadNote = '';
+var currentTab = 'tonight', pendingRender = false, chartKind = 'lat', sheetOpen = null;
+var nightClock = null, nightTimer = null;
+
+function $(sel, el){ return (el || document).querySelector(sel); }
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+function fmt12(m, suffix){ if (m == null || isNaN(m)) return ''; m = ((Math.round(m) % 1440) + 1440) % 1440; var h = Math.floor(m/60), mm = m % 60, ap = h >= 12 ? 'pm' : 'am'; h = h % 12; if (h === 0) h = 12; return h + ':' + pad(mm) + (suffix === false ? '' : ' ' + ap); }
+function fmtDur(min){ min = Math.round(min); var h = Math.floor(min/60), m = min % 60; if (!h) return m + ' min'; return h + ' h' + (m ? ' ' + m + ' min' : ''); }
+function fmtDay(k){ return parseKey(k).toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' }); }
+function fmtShort(k){ var d = parseKey(k); return (d.getMonth()+1) + '/' + d.getDate(); }
+function todayKey(){ return keyOf(new Date()); }
+function hasPlan(){ return !!(store.settings && normalizeSettings(store.settings).startDate); }
+
+function sanitizeEntry(d, id){
+  if (!d || typeof d !== 'object') return null;
+  var e = { date:id };
+  if (typeof d.latency === 'number' && isFinite(d.latency)) e.latency = Math.max(0, Math.min(240, Math.round(d.latency)));
+  if (HELP[d.help]) e.help = d.help;
+  if (CRY[d.cry]) e.cry = d.cry;
+  if (NIGHTUSE[d.nightUse]) e.nightUse = d.nightUse;
+  if (WHO[d.who]) e.who = d.who;
+  ['crib','wake','napEnd'].forEach(function(f){ if (toMin(d[f]) != null) e[f] = d[f]; });
+  e.wakings = Math.max(0, Math.min(20, parseInt(d.wakings, 10) || 0));
+  e.feeds = Math.max(0, Math.min(10, parseInt(d.feeds, 10) || 0));
+  e.pause = Array.isArray(d.pause) ? d.pause.filter(function(x){ return PAUSE[x]; }) : [];
+  if (typeof d.notes === 'string' && d.notes.trim()) e.notes = d.notes.slice(0, 1000);
+  return e;
+}
+function cleanSettings(raw){
+  var s = normalizeSettings(raw);
+  return { startDate:s.startDate, wakeTime:s.wakeTime, routineStart:s.routineStart, feedMin:s.feedMin, teethMin:s.teethMin, booksMin:s.booksMin, prayersMin:s.prayersMin, targetCrib:s.targetCrib, nightsPerStep:s.nightsPerStep, unlockAfter:s.unlockAfter, feedPlan:s.feedPlan };
+}
+function cleanEvents(list){
+  return (Array.isArray(list) ? list : []).filter(function(ev){ return ev && validKey(ev.date) && ['next','back','earlier','later'].indexOf(ev.kind) >= 0; })
+    .map(function(ev){ return { date:ev.date, kind:ev.kind, ts:Number(ev.ts) || 0 }; }).slice(-200);
+}
+
+/* ===== Storage: this phone, plus GitHub sync ===== */
+function emptyDoc(){ return { app:'fade-to-sleep', v:2, plan:{ settings:null, settings_t:0, events:[], events_t:0 }, nights:{}, days:{} }; }
+function clone(x){ return JSON.parse(JSON.stringify(x)); }
+function cleanField(f, v){
+  if (v == null) return null;
+  switch (f){
+    case 'latency': return (typeof v === 'number' && isFinite(v)) ? Math.max(0, Math.min(240, Math.round(v))) : null;
+    case 'help': return HELP[v] ? v : null;
+    case 'cry': return CRY[v] ? v : null;
+    case 'nightUse': return NIGHTUSE[v] ? v : null;
+    case 'who': return WHO[v] ? v : null;
+    case 'crib': case 'wake': case 'napEnd': return toMin(v) != null ? v : null;
+    case 'wakings': return Math.max(0, Math.min(20, parseInt(v, 10) || 0));
+    case 'feeds': return Math.max(0, Math.min(10, parseInt(v, 10) || 0));
+    case 'pause': return Array.isArray(v) ? v.filter(function(x){ return PAUSE[x]; }) : null;
+    case 'notes': return typeof v === 'string' ? v.slice(0, 1000) : null;
+  }
+  return null;
+}
+function normField(f, v){
+  v = cleanField(f, v);
+  if (f === 'wakings' || f === 'feeds') return v ? v : null;
+  if (f === 'pause') return (v && v.length) ? v : null;
+  if (f === 'notes') return v ? v : null;
+  return v == null ? null : v;
+}
+function cleanRec(r){
+  var out = { _t:{} }, t = (r && r._t) || {};
+  NIGHT_FIELDS.forEach(function(f){
+    var ts = +t[f] || 0;
+    if (!(f in r) && !ts) return;
+    out[f] = normField(f, r[f]);
+    if (ts) out._t[f] = ts;
+  });
+  return out;
+}
+function upgradeDoc(d){
+  var out = emptyDoc();
+  if (!d || typeof d !== 'object') return out;
+  if (d.v === 2 && d.plan){
+    out.plan.settings = d.plan.settings ? cleanSettings(d.plan.settings) : null;
+    out.plan.settings_t = +d.plan.settings_t || 0;
+    out.plan.events = cleanEvents(d.plan.events);
+    out.plan.events_t = +d.plan.events_t || 0;
+    Object.keys(d.nights || {}).forEach(function(k){ if (validKey(k) && d.nights[k] && typeof d.nights[k] === 'object') out.nights[k] = cleanRec(d.nights[k]); });
+    Object.keys(d.days || {}).forEach(function(k){ if (validKey(k)) out.days[k] = cleanDay(d.days[k]); });
+    return out;
+  }
+  var now = Date.now();
+  if (d.settings){ out.plan.settings = cleanSettings(d.settings); out.plan.settings_t = now; }
+  if (Array.isArray(d.events) && d.events.length){ out.plan.events = cleanEvents(d.events); out.plan.events_t = now; }
+  Object.keys(d.nights || {}).forEach(function(k){
+    if (!validKey(k)) return;
+    var e = sanitizeEntry(d.nights[k], k); if (!e) return;
+    var r = { _t:{} };
+    NIGHT_FIELDS.forEach(function(f){ var v = normField(f, e[f]); if (v != null){ r[f] = v; r._t[f] = now; } });
+    out.nights[k] = r;
+  });
+  return out;
+}
+function canonical(d){
+  var out = { app:'fade-to-sleep', v:2, plan:{ settings:d.plan.settings || null, settings_t:d.plan.settings_t || 0, events:d.plan.events || [], events_t:d.plan.events_t || 0 }, nights:{} };
+  Object.keys(d.nights).sort().forEach(function(k){
+    var r = d.nights[k], o = {}, t = {};
+    NIGHT_FIELDS.forEach(function(f){
+      var ts = r._t && r._t[f];
+      if (r[f] !== undefined || ts) o[f] = r[f] === undefined ? null : r[f];
+      if (ts) t[f] = ts;
+    });
+    o._t = t;
+    out.nights[k] = o;
+  });
+  out.days = {};
+  Object.keys(d.days || {}).sort().forEach(function(k){ out.days[k] = canonDay(d.days[k]); });
+  return out;
+}
+function pick(va, ta, vb, tb){
+  // Last write wins; exact ties pick the same value on every phone.
+  if (tb > ta) return 'b';
+  if (ta > tb) return 'a';
+  return JSON.stringify(vb == null ? null : vb) > JSON.stringify(va == null ? null : va) ? 'b' : 'a';
+}
+function mergeRec(ra, rb){
+  if (!ra) return clone(rb);
+  if (!rb) return clone(ra);
+  var out = { _t:{} }, ta = ra._t || {}, tb = rb._t || {};
+  NIGHT_FIELDS.forEach(function(f){
+    var xa = +ta[f] || 0, xb = +tb[f] || 0;
+    var hasA = ra[f] !== undefined || xa, hasB = rb[f] !== undefined || xb;
+    if (!hasA && !hasB) return;
+    var w = !hasA ? 'b' : !hasB ? 'a' : pick(ra[f], xa, rb[f], xb);
+    var src = w === 'b' ? rb : ra, ts = w === 'b' ? xb : xa;
+    out[f] = src[f] === undefined ? null : src[f];
+    if (ts) out._t[f] = ts;
+  });
+  return out;
+}
+function mergeDocs(a, b){
+  if (!b) return clone(a);
+  if (!a) return clone(b);
+  var out = emptyDoc(), pa = a.plan, pb = b.plan;
+  if (pick(pa.settings, pa.settings_t || 0, pb.settings, pb.settings_t || 0) === 'b'){ out.plan.settings = pb.settings; out.plan.settings_t = pb.settings_t || 0; }
+  else { out.plan.settings = pa.settings; out.plan.settings_t = pa.settings_t || 0; }
+  if (pick(pa.events, pa.events_t || 0, pb.events, pb.events_t || 0) === 'b'){ out.plan.events = pb.events; out.plan.events_t = pb.events_t || 0; }
+  else { out.plan.events = pa.events; out.plan.events_t = pa.events_t || 0; }
+  var keys = {};
+  Object.keys(a.nights).forEach(function(k){ keys[k] = 1; });
+  Object.keys(b.nights).forEach(function(k){ keys[k] = 1; });
+  Object.keys(keys).forEach(function(k){ out.nights[k] = mergeRec(a.nights[k], b.nights[k]); });
+  var dk = {};
+  Object.keys(a.days || {}).forEach(function(k){ dk[k] = 1; });
+  Object.keys(b.days || {}).forEach(function(k){ dk[k] = 1; });
+  Object.keys(dk).forEach(function(k){ out.days[k] = mergeDay((a.days || {})[k], (b.days || {})[k]); });
+  return clone(out);
+}
+function derive(){
+  store.settings = doc.plan.settings ? cleanSettings(doc.plan.settings) : null;
+  store.events = cleanEvents(doc.plan.events);
+  var m = {};
+  Object.keys(doc.nights).forEach(function(k){
+    var r = doc.nights[k], plain = {}, any = false;
+    NIGHT_FIELDS.forEach(function(f){ var v = normField(f, r[f]); if (v != null){ plain[f] = v; any = true; } });
+    if (any){ var e = sanitizeEntry(plain, k); if (e) m[k] = e; }
+  });
+  store.nights = m;
+  var dd = {};
+  Object.keys(doc.days || {}).forEach(function(k){
+    var d = doc.days[k], naps = [], feeds = [];
+    Object.keys(d.items || {}).forEach(function(id){ var it = d.items[id]; if (!it || it.del) return; if (it.kind === 'nap') naps.push(Object.assign({ id:id }, it)); else if (it.kind === 'feed') feeds.push(Object.assign({ id:id }, it)); });
+    naps.sort(function(a, b){ return toMin(a.start) - toMin(b.start); });
+    feeds.sort(function(a, b){ return toMin(a.t) - toMin(b.t); });
+    dd[k] = { daycareSet:d.daycare === true || d.daycare === false, daycare:d.daycare, naps:naps, feeds:feeds };
+  });
+  store.days = dd;
+}
+function cleanItem(it){
+  if (!it || typeof it !== 'object') return null;
+  var ts = +it._t || 0;
+  if (it.del) return { del:true, _t:ts };
+  if (it.kind === 'nap'){
+    if (toMin(it.start) == null) return null;
+    return { kind:'nap', start:it.start, end:toMin(it.end) != null ? it.end : null, where:NAPWHERE[it.where] ? it.where : null, how:NAPHOW[it.how] ? it.how : null, _t:ts };
+  }
+  if (it.kind === 'feed'){
+    if (toMin(it.t) == null || !FEEDTYPE[it.type]) return null;
+    var amt = (typeof it.amt === 'number' && isFinite(it.amt) && it.amt > 0) ? Math.min(90, Math.round(it.amt * 2) / 2) : null;
+    return { kind:'feed', t:it.t, type:it.type, amt:amt, size:SOLIDSIZE[it.size] ? it.size : null, _t:ts };
+  }
+  return null;
+}
+function cleanDay(d){
+  var out = { daycare:null, _t:{}, items:{} };
+  if (!d || typeof d !== 'object') return out;
+  if (d.daycare === true || d.daycare === false) out.daycare = d.daycare;
+  if (d._t && +d._t.daycare) out._t.daycare = +d._t.daycare;
+  Object.keys(d.items || {}).forEach(function(id){ if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return; var it = cleanItem(d.items[id]); if (it) out.items[id] = it; });
+  return out;
+}
+function canonDay(d){
+  var o = { daycare:(d.daycare === true || d.daycare === false) ? d.daycare : null, _t:{}, items:{} };
+  if (d._t && d._t.daycare) o._t.daycare = d._t.daycare;
+  Object.keys(d.items || {}).sort().forEach(function(id){
+    var it = d.items[id];
+    if (it.del) o.items[id] = { del:true, _t:it._t || 0 };
+    else if (it.kind === 'nap') o.items[id] = { kind:'nap', start:it.start, end:it.end == null ? null : it.end, where:it.where || null, how:it.how || null, _t:it._t || 0 };
+    else o.items[id] = { kind:'feed', t:it.t, type:it.type, amt:it.amt == null ? null : it.amt, size:it.size || null, _t:it._t || 0 };
+  });
+  return o;
+}
+function mergeDay(da, db){
+  if (!da) return clone(db);
+  if (!db) return clone(da);
+  var out = { daycare:null, _t:{}, items:{} };
+  var xa = +((da._t || {}).daycare) || 0, xb = +((db._t || {}).daycare) || 0;
+  if (pick(da.daycare, xa, db.daycare, xb) === 'b'){ out.daycare = db.daycare == null ? null : db.daycare; if (xb) out._t.daycare = xb; }
+  else { out.daycare = da.daycare == null ? null : da.daycare; if (xa) out._t.daycare = xa; }
+  var ids = {};
+  Object.keys(da.items || {}).forEach(function(i){ ids[i] = 1; });
+  Object.keys(db.items || {}).forEach(function(i){ ids[i] = 1; });
+  Object.keys(ids).forEach(function(id){
+    var ia = (da.items || {})[id], ib = (db.items || {})[id];
+    out.items[id] = clone(!ia ? ib : !ib ? ia : (pick(ia, +ia._t || 0, ib, +ib._t || 0) === 'b' ? ib : ia));
+  });
+  return out;
+}
+function ensureDay(k){ if (!doc.days) doc.days = {}; if (!doc.days[k]) doc.days[k] = { daycare:null, _t:{}, items:{} }; return doc.days[k]; }
+function newId(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function setDaycare(k, v){ var d = ensureDay(k); d.daycare = !!v; d._t.daycare = Date.now(); commit(); }
+function saveItem(k, id, item){ var d = ensureDay(k); item._t = Date.now(); var c = cleanItem(item); if (!c) return; d.items[id] = c; commit(); }
+function deleteItem(k, id){ var d = ensureDay(k); d.items[id] = { del:true, _t:Date.now() }; commit(); }
+function isDaycare(k){ var d = store.days[k]; if (d && d.daycareSet) return d.daycare; var wd = parseKey(k).getDay(); return wd >= 1 && wd <= 5; }
+function docText(d){ return JSON.stringify(canonical(d)); }
+function saveDoc(){ try { localStorage.setItem(LS_DOC, JSON.stringify(doc)); } catch (e) { toast('Couldn’t save on this phone. Its storage may be full.'); } }
+function loadLocal(){
+  doc = emptyDoc();
+  try {
+    var raw = localStorage.getItem(LS_DOC);
+    if (raw) doc = upgradeDoc(JSON.parse(raw));
+    else { var old = localStorage.getItem(LS_OLD); if (old) doc = upgradeDoc(JSON.parse(old)); }
+  } catch (e) { doc = emptyDoc(); }
+}
+function commit(){
+  localVersion++;
+  saveDoc(); derive(); renderAll(true);
+  scheduleSync(1200);
+}
+function setNight(k, fields){
+  var now = Date.now(), r = doc.nights[k] ? doc.nights[k] : { _t:{} }, changed = false;
+  if (!r._t) r._t = {};
+  Object.keys(fields).forEach(function(f){
+    if (NIGHT_FIELDS.indexOf(f) < 0) return;
+    var nv = normField(f, fields[f]), ov = normField(f, r[f]);
+    if (JSON.stringify(nv) !== JSON.stringify(ov)){ r[f] = nv; r._t[f] = now; changed = true; }
+  });
+  if (changed){ doc.nights[k] = r; commit(); } else renderAll(true);
+}
+function writeNight(k, entry){
+  var fields = {};
+  NIGHT_FIELDS.forEach(function(f){ fields[f] = (entry && entry[f] !== undefined) ? entry[f] : null; });
+  setNight(k, fields);
+  return Promise.resolve();
+}
+function removeNight(k){
+  var fields = {};
+  NIGHT_FIELDS.forEach(function(f){ fields[f] = null; });
+  setNight(k, fields);
+  return Promise.resolve();
+}
+function writePlan(settings, events){
+  var now = Date.now(), changed = false;
+  var sNew = settings ? cleanSettings(settings) : null, eNew = cleanEvents(events);
+  if (JSON.stringify(sNew) !== JSON.stringify(doc.plan.settings)){ doc.plan.settings = sNew; doc.plan.settings_t = now; changed = true; }
+  if (JSON.stringify(eNew) !== JSON.stringify(doc.plan.events)){ doc.plan.events = eNew; doc.plan.events_t = now; changed = true; }
+  if (changed) commit(); else renderAll(true);
+  return Promise.resolve();
+}
+
+/* GitHub sync: one JSON file in a private repo, merged field by field */
+function loadGh(){ try { var g = JSON.parse(localStorage.getItem(LS_GH) || 'null'); if (g && g.owner && g.repo && g.token) gh = g; } catch (e) { gh = null; } }
+function saveGh(){ try { if (gh) localStorage.setItem(LS_GH, JSON.stringify(gh)); else localStorage.removeItem(LS_GH); } catch (e) {} }
+function guessOwner(){ var h = location.hostname || ''; return /\.github\.io$/i.test(h) ? h.split('.')[0] : ''; }
+function b64encode(str){ var bytes = new TextEncoder().encode(str), bin = ''; for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
+function b64decode(b64){ var bin = atob(String(b64 || '').replace(/\s/g, '')), bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function ghHeaders(json){ var h = { 'Accept':'application/vnd.github+json', 'Authorization':'Bearer ' + gh.token }; if (json) h['Content-Type'] = 'application/json'; return h; }
+function repoUrl(){ return API + '/repos/' + encodeURIComponent(gh.owner) + '/' + encodeURIComponent(gh.repo); }
+function httpError(res, where){ var e = new Error('GitHub ' + res.status); e.status = res.status; e.where = where || ''; e.rate = res.headers && res.headers.get('x-ratelimit-remaining') === '0'; return e; }
+function ghGet(){
+  return fetch(repoUrl() + '/contents/' + DATA_PATH + '?t=' + Date.now(), { headers:ghHeaders(false) }).then(function(res){
+    if (res.status === 404){
+      return fetch(repoUrl() + '?t=' + Date.now(), { headers:ghHeaders(false) }).then(function(r2){
+        if (!r2.ok) throw httpError(r2, 'repo');
+        return r2.json().then(function(info){ syncState.repoEmpty = !!(info && info.size === 0); return { doc:null, sha:null }; });
+      });
+    }
+    if (!res.ok) throw httpError(res, 'file');
+    return res.json().then(function(j){
+      var parsed;
+      try { parsed = JSON.parse(b64decode(j.content)); } catch (e) { var er = new Error('unreadable'); er.corrupt = true; throw er; }
+      return { doc:upgradeDoc(parsed), sha:j.sha };
+    });
+  });
+}
+function ghPut(d, sha){
+  var stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  var body = { message:'Sleep log update ' + stamp, content:b64encode(JSON.stringify(canonical(d), null, 1)) };
+  if (sha) body.sha = sha;
+  return fetch(repoUrl() + '/contents/' + DATA_PATH, { method:'PUT', headers:ghHeaders(true), body:JSON.stringify(body) }).then(function(res){
+    if (!res.ok) throw httpError(res, 'put');
+    return res.json();
+  });
+}
+function classify(e){
+  if (e && e.corrupt) return 'corrupt';
+  if (e && e.conflict) return 'error';
+  if (e && e.status === 401) return 'auth';
+  if (e && e.status === 403) return e.rate ? 'rate' : 'forbidden';
+  if (e && e.status === 404) return 'notfound';
+  if (e && e.status) return 'error';
+  return navigator.onLine === false ? 'offline' : 'offline';
+}
+function setSync(state){
+  syncState.state = state;
+  if (state === 'ok') syncState.at = Date.now();
+  updateSyncNote();
+}
+function scheduleSync(ms){ if (!gh) return; clearTimeout(syncTimer); syncTimer = setTimeout(runSync, ms == null ? 0 : ms); }
+function runSync(){
+  if (!gh) return Promise.resolve();
+  if (syncing){ syncAgain = true; return Promise.resolve(); }
+  if (navigator.onLine === false){ setSync('offline'); return Promise.resolve(); }
+  syncing = true; setSync('syncing');
+  var startV = localVersion, before = docText(doc), attempt = 0;
+  function once(){
+    return ghGet().then(function(remote){
+      var merged = mergeDocs(doc, remote.doc);
+      var mergedTxt = docText(merged), remoteTxt = remote.doc ? docText(remote.doc) : null;
+      var empty = !merged.plan.settings && !Object.keys(merged.nights).length;
+      var push = (mergedTxt !== remoteTxt) && !(remote.doc === null && empty);
+      var p = push ? ghPut(merged, remote.sha) : Promise.resolve();
+      return p.then(function(){
+        doc = mergeDocs(doc, merged);
+        saveDoc(); derive();
+      }, function(e){
+        if ((e.status === 409 || e.status === 422) && attempt < 3){ attempt++; return wait(500 * attempt).then(once); }
+        if (e.status === 409 || e.status === 422){ var c = new Error('conflict'); c.conflict = true; throw c; }
+        throw e;
+      });
+    });
+  }
+  return once().then(function(){
+    setSync('ok');
+    if (docText(doc) !== before) renderAll();
+  }, function(e){
+    setSync(classify(e));
+  }).then(function(){
+    syncing = false;
+    if (syncAgain || localVersion !== startV){ syncAgain = false; if (syncState.state === 'ok') scheduleSync(800); }
+  });
+}
+function clockOf(ts){ var d = new Date(ts); return fmt12(d.getHours() * 60 + d.getMinutes()); }
+function syncLabel(){
+  if (!gh) return { cls:'off', text:'This phone only' };
+  var st = syncState.state;
+  if (st === 'syncing') return { cls:'busy', text:'Syncing…' };
+  if (st === 'ok') return { cls:'ok', text:'Synced' };
+  if (st === 'offline') return { cls:'warn', text:'Offline' };
+  return { cls:'bad', text:'Sync problem' };
+}
+function syncDetail(){
+  if (!gh) return 'Not connected. Logs stay on this phone only.';
+  var st = syncState.state, where = esc(gh.owner) + '/' + esc(gh.repo);
+  if (st === 'syncing') return 'Syncing with ' + where + '…';
+  if (st === 'ok') return 'Synced with ' + where + ' at ' + clockOf(syncState.at) + '. Both phones share this log.';
+  if (st === 'offline') return 'No connection right now. Changes are saved on this phone and sync when it’s back.';
+  if (st === 'auth') return 'GitHub turned the token down. It may be mistyped or expired. Make a new one and paste it below.';
+  if (st === 'forbidden') return 'The token can’t open ' + where + '. Make a new one: pick “Only select repositories,” choose this repo, and keep Contents set to “Read and write.”';
+  if (st === 'notfound') return 'Can’t find ' + where + '. Check the spelling, and that the token was made for that repo.';
+  if (st === 'rate') return 'GitHub asked the app to slow down. It will try again in a few minutes.';
+  if (st === 'corrupt') return 'The log file on GitHub can’t be read. Restore it from a backup in Settings.';
+  return 'Couldn’t sync just now. It keeps trying every minute.' + (syncState.repoEmpty ? ' If the data repo is brand new and empty, add a README file to it on GitHub.' : '');
+}
+function updateSyncNote(){
+  var b = $('#topNote');
+  if (b){ var l = syncLabel(); b.innerHTML = '<span class="sdot ' + l.cls + '" aria-hidden="true"></span>' + esc(l.text); }
+  var box = $('#syncStatus'); if (box) box.innerHTML = '<p>' + syncDetail() + '</p>';
+}
+function init(){
+  currentTab = tabFromHash();
+  loadLocal(); loadGh(); derive();
+  renderAll(true); updateSyncNote();
+  if (gh) runSync();
+  setInterval(function(){ if (gh && document.visibilityState === 'visible') runSync(); }, 60000);
+  setInterval(function(){ if (document.visibilityState === 'visible' && !sheetOpen && (currentTab === 'day' || currentTab === 'tonight')) renderAll(); }, 120000);
+}
+
+/* ===== Rendering ===== */
+var TABS = ['tonight','day','history','plan','guide'];
+function tabFromHash(){ var h = (location.hash || '').replace('#',''); return TABS.indexOf(h) >= 0 ? h : 'tonight'; }
+function renderAll(force){
+  var view = $('#view');
+  var ae = document.activeElement;
+  if (!force && ae && view.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)){ pendingRender = true; return; }
+  pendingRender = false;
+  document.querySelectorAll('.tabs a').forEach(function(a){ if (a.getAttribute('data-tab') === currentTab) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  updateSyncNote();
+  var html;
+  if (currentTab === 'history') html = historyHTML();
+  else if (currentTab === 'plan') html = planHTML();
+  else if (currentTab === 'guide') html = guideHTML();
+  else if (currentTab === 'day') html = dayHTML();
+  else html = tonightHTML();
+  if (loadNote) html = '<p class="panel small">' + esc(loadNote) + '</p>' + html;
+  view.innerHTML = html;
+}
+
+function welcomeHTML(){
+  var h = '<section class="welcome">';
+  h += '<h1>Fade the help, then pull bedtime earlier.</h1>';
+  h += '<p>Start with a late bedtime so he’s truly sleepy. Every few nights, give a little less help: less rocking, then less patting, then less of you in the room. Once he falls asleep with you standing there like a rock, bedtime moves 15 minutes earlier at a time until he’s asleep around 7 to 7:30.</p>';
+  h += '<p>Log each night in about 20 seconds, and his naps and feeds on the Day tab. The plan reads it all, decides when to move on, hold, or step back, and suggests nap times that fit each night’s bedtime.</p>';
+  h += '<p>Using two phones? Connect sync on each phone first, so you both see and add to one log.</p>';
+  h += '<div class="actions"><button class="btn btn-quiet" data-act="sync">' + (gh ? 'Sync settings' : 'Connect sync') + '</button><button class="btn btn-primary" data-act="settings">Set up the plan</button></div>';
+  h += '</section>';
+  return h;
+}
+function routineHTML(s, crib){
+  var t = routineTimes(s, crib);
+  var items = [['Feed', t.start]];
+  if (s.teethMin > 0) items.push(['Teeth', t.teeth]);
+  items.push(['Books', t.books], ['Prayers', t.prayers], ['Crib', t.crib]);
+  var n = items.length;
+  return '<ol class="routine" style="--n:' + n + '" aria-label="Routine times">' + items.map(function(it, i){
+    return '<li style="--i:' + i + '"><span class="dot' + (i === n - 1 ? ' moon' : '') + '" aria-hidden="true"></span><span class="rt">' + esc(fmt12(it[1], false)) + '</span><span class="rl">' + it[0] + '</span></li>';
+  }).join('') + '</ol>';
+}
+function fadeBarsHTML(step, done, big){
+  var n = STEPS.length;
+  var h = '<div class="fade' + (big ? ' big' : '') + '" role="img" aria-label="' + (done ? 'All steps done' : 'Step ' + (step + 1) + ' of ' + n) + '">';
+  for (var i = 0; i < n; i++){
+    var cls = (done || i < step) ? 'done' : (i === step ? 'now' : 'next');
+    var height = 100 - i * (82 / (n - 1));
+    h += '<span class="bar ' + cls + '" style="height:' + height.toFixed(0) + '%"></span>';
+  }
+  return h + '</div><div class="fade-legend" aria-hidden="true"><span>Lots of help</span><span>On his own</span></div>';
+}
+function bedTicksHTML(P, crib){
+  var total = Math.max(0, Math.ceil((P.base - P.target) / 15));
+  if (!total) return '';
+  var left = Math.max(0, Math.ceil((crib - P.target) / 15));
+  var done = Math.max(0, total - left);
+  var h = '<div class="ticks" role="img" aria-label="' + done + ' of ' + total + ' bedtime moves done">';
+  for (var i = 0; i < total; i++) h += '<span class="tick' + (i < done ? ' done' : '') + '"></span>';
+  return h + '</div>';
+}
+function summaryLine(e){
+  var bits = [];
+  if (typeof e.latency === 'number') bits.push('Asleep in ' + (e.latency >= 60 ? '60+ min' : e.latency + ' min'));
+  if (e.cry) bits.push(CRY_SUM[e.cry]);
+  var w = e.wakings || 0, f = e.feeds || 0;
+  bits.push(w + ' waking' + (w === 1 ? '' : 's') + (f ? ', ' + f + ' feed' + (f === 1 ? '' : 's') : ''));
+  return bits.join('. ') + '.';
+}
+function changesList(rec, P){
+  var out = [], N = P.N;
+  if (rec.r && rec.r.excused) out.push('Rough night after ' + ({ long:'a long stretch since his last nap', short:'a late last nap', shortday:'short naps' }[rec.r.napFlag]) + '. It won’t count against the step.');
+  else if (rec.r && rec.r.napFlag === 'short' && rec.r.latency > 30) out.push('He lay awake a while, likely from a late last nap, so bedtime stays where it is.');
+  rec.changes.forEach(function(c){
+    if (c.track === 'fade' && c.kind === 'next') out.push(c.fadeDone ? 'He finished the last step. Keep the routine exactly the same from here.' : 'Next night: Step ' + (c.step + 1) + ', “' + STEPS[c.step].title + '.”');
+    else if (c.track === 'fade' && c.kind === 'back') out.push('Two rough nights in a row, so next night goes back to Step ' + (c.step + 1) + ' for a bit. That’s normal.');
+    else if (c.track === 'fade' && c.kind === 'stay0') out.push('Two rough nights on the first step. Bedtime moves later so he’s sleepier at crib time.');
+    else if (c.track === 'bed' && c.kind === 'earlier') out.push('Bedtime moves 15 minutes earlier: in the crib by ' + fmt12(c.crib) + '.');
+    else if (c.track === 'bed' && c.kind === 'later') out.push('He lay awake a while, so bedtime moves 15 minutes later: in the crib by ' + fmt12(c.crib) + '.');
+  });
+  if (!out.length && rec.counted && !rec.planned.fadeDone){
+    var nOn = rec.planned.fadeWin.length + 1;
+    if (nOn < N) out.push('Same step next night (night ' + (nOn + 1) + ' of at least ' + N + ').');
+    else out.push('Same step next night. It moves on once ' + (N - 1) + ' of the last ' + N + ' nights are good.');
+  } else if (!out.length && rec.counted) out.push('Same plan next night.');
+  return out;
+}
+function resultHTML(rec, P, label){
+  var e = rec.entry || {};
+  var h = '<div class="panel">';
+  if (rec.paused){
+    var why = (e.pause || []).map(function(x){ return PAUSE[x].toLowerCase(); }).join(', ');
+    h += '<div class="row"><strong>' + esc(label) + ' is paused' + (why ? ' (' + esc(why) + ')' : '') + '</strong><span class="rchip paused">Paused</span></div>';
+    h += '<p class="small">Paused nights don’t count. The plan picks up where it left off.</p>';
+  } else {
+    h += '<div class="row"><strong>' + esc(label) + '</strong><span class="rchip ' + rec.rating + '">' + RATING[rec.rating] + '</span></div>';
+    h += '<p class="small">' + esc(summaryLine(e)) + '</p>';
+    var ch = changesList(rec, P);
+    if (ch.length) h += '<ul class="changes">' + ch.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+  }
+  h += '<p style="margin-top:8px"><button class="linkish" data-act="log" data-k="' + rec.date + '">Edit this log</button></p>';
+  return h + '</div>';
+}
+function lastNightHTML(rec, P){
+  if (rec.counted || rec.paused) return resultHTML(rec, P, 'Last night');
+  var h = '<div class="panel"><div class="row"><strong>Last night isn’t logged yet</strong><span class="rchip none">' + esc(fmtDay(rec.date)) + '</span></div>';
+  h += '<p class="small">The plan only moves forward from logged nights.</p>';
+  if (!readOnly) h += '<button class="btn btn-quiet btn-wide" data-act="log" data-k="' + rec.date + '">Log last night</button>';
+  return h + '</div>';
+}
+function stepHTML(st, pl){
+  var h = '<section class="step">';
+  h += '<p class="meta">' + (pl.fadeDone ? 'All ' + STEPS.length + ' steps done' : 'Step ' + (pl.step + 1) + ' of ' + STEPS.length) + '</p>';
+  h += '<h2>' + esc(st.title) + '</h2>';
+  h += fadeBarsHTML(pl.step, pl.fadeDone, false);
+  h += '<h3>At bedtime</h3><ol class="do">' + st.bed.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
+  h += '<h3>If he fusses</h3><p>' + esc(st.fuss) + '</p>';
+  h += '<h3>If he wakes at night</h3><p>' + esc(st.night) + '</p>';
+  if (st.why) h += '<p class="why">' + esc(st.why) + '</p>';
+  return h + '</section>';
+}
+function progressHTML(rec, P){
+  var pl = rec.planned, N = P.N, h = '<section class="prog">';
+  if (!pl.fadeDone){
+    var win = pl.fadeWin;
+    var dots = win.slice(-5).map(function(r){ return '<span class="pip ' + r.rating + '"></span>'; }).join('');
+    dots += rec.counted ? '<span class="pip ' + rec.rating + '"></span>' : '<span class="pip open"></span>';
+    h += '<div class="prog-row"><span class="pips" aria-hidden="true">' + dots + '</span><span>Night ' + (win.length + 1) + ' on this step</span></div>';
+    h += '<p class="small">Moves on after ' + N + ' nights once ' + (N - 1) + ' of them are good. Two rough nights in a row means one step back.</p>';
+  }
+  var crib = pl.crib;
+  if (!pl.unlocked) h += '<p class="small"><strong>Bedtime:</strong> holds at ' + fmt12(crib) + ' for now. It starts moving 15 minutes earlier after Step ' + (P.unlockIdx + 1) + ', “' + esc(STEPS[P.unlockIdx].title) + '.”</p>';
+  else if (crib > P.target){ var left = Math.ceil((crib - P.target) / 15); h += '<p class="small"><strong>Bedtime:</strong> moving earlier. ' + left + ' more move' + (left > 1 ? 's' : '') + ' to reach ' + fmt12(P.target) + '. It moves after ' + N + ' nights with ' + (N - 1) + ' good, or 2 quick, calm nights in a row.</p>'; }
+  else h += '<p class="small"><strong>Bedtime:</strong> at the goal, ' + fmt12(P.target) + '. Keep it steady.</p>';
+  h += bedTicksHTML(P, crib);
+  return h + '</section>';
+}
+function nudgesHTML(rec, P){
+  var pl = rec.planned, out = [];
+  var prev = P.timeline.length > 1 ? P.timeline[P.timeline.length - 2] : null;
+  function had(track, kind){ return prev && prev.changes.some(function(c){ return c.track === track && c.kind === kind; }); }
+  if (rec.manual && rec.manual.length) out.push('You changed tonight’s plan by hand. It goes back to adjusting on its own from here.');
+  if (had('fade','next') && !pl.fadeDone) out.push('New step tonight. Expect some protest. It often settles within a few nights.');
+  if (had('fade','back')) out.push('One step back tonight. That’s the plan doing its job.');
+  if (had('bed','earlier')) out.push('Bedtime is 15 minutes earlier tonight, so start the routine on the new time.');
+  if (had('bed','later')) out.push('Bedtime is 15 minutes later tonight so he’s sleepier at crib time.');
+  if (!pl.fadeDone && pl.fadeWin.length === 1 && prev && prev.counted) out.push('The second night on a step is often harder than the first. Stay with it.');
+  if (!out.length) return '';
+  return '<ul class="nudges">' + out.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+}
+function napHTML(rec, k){
+  var e = rec.entry || {}, nap = e.napEnd || '';
+  var h = '<section class="nap"><label class="field"><span>His last nap ended at</span><input type="time" data-nap="' + k + '" value="' + esc(nap) + '"' + (readOnly ? ' disabled' : '') + '></label>';
+  var nm = toMin(nap);
+  if (nm != null){
+    var w = rec.planned.crib - nm;
+    if (w > 0){
+      var msg = 'Awake ' + fmtDur(w) + ' by crib time. About 3 to 4 hours is typical at his age. ';
+      if (w > 270) msg += rec.planned.unlocked ? 'That’s long. If he’s falling apart, start the routine up to 30 minutes early tonight.' : 'That’s long, which is part of why the later bedtime works. If he’s falling apart, start the routine up to 30 minutes early tonight.';
+      else if (w < 150) msg += 'That’s short, so he may lie awake longer tonight. Late afternoon catnaps push sleep later.';
+      else msg += 'Right in range.';
+      h += '<p class="small">' + esc(msg) + '</p>';
+    }
+  } else h += '<p class="small">Add it when you know it. It explains a lot about how bedtime goes.</p>';
+  return h + '</section>';
+}
+function tonightHTML(){
+  if (!hasPlan()) return welcomeHTML();
+  var s0 = normalizeSettings(store.settings), today = todayKey();
+  var preview = today < s0.startDate;
+  var viewK = preview ? s0.startDate : today;
+  var P = runPlan(store.settings, store.events, store.nights, viewK, store.days);
+  var s = P.s, rec = P.timeline[P.timeline.length - 1], pl = rec.planned;
+  var stepObj = pl.fadeDone ? DONE_STEP : STEPS[pl.step];
+  var h = '';
+  if (!preview){ var lastRec = P.timeline.length > 1 ? P.timeline[P.timeline.length - 2] : null; if (lastRec) h += lastNightHTML(lastRec, P); }
+  h += '<section class="hero">';
+  h += '<p class="meta">' + (preview ? 'First night: ' + esc(fmtDay(s.startDate)) : 'Night ' + pl.night + ', ' + esc(fmtDay(viewK))) + '</p>';
+  h += '<p class="meta">' + (preview ? 'In the crib by' : 'Tonight, in the crib by') + '</p>';
+  var tm = fmt12(pl.crib).split(' ');
+  h += '<p class="when">' + esc(tm[0]) + '<small>' + esc(tm[1]) + '</small></p>';
+  h += routineHTML(s, pl.crib);
+  h += '</section>';
+  if (rec.counted || rec.paused) h += resultHTML(rec, P, 'Tonight');
+  h += nudgesHTML(rec, P);
+  h += stepHTML(stepObj, pl);
+  h += progressHTML(rec, P);
+  if (!preview) h += daySummaryHTML(viewK);
+  h += '<div class="actions">';
+  if (!readOnly) h += '<button class="btn btn-primary" data-act="log" data-k="' + viewK + '">' + (isComplete(rec.entry) || rec.paused ? 'Edit tonight' : 'Log tonight') + '</button>';
+  h += '<button class="btn btn-night" data-act="night"' + (readOnly ? ' style="grid-column:1 / -1"' : '') + '>He woke up</button>';
+  h += '</div>';
+  h += '<aside class="tip"><p class="tip-h">Tip for tonight</p><p>' + esc(TIPS[(pl.night - 1) % TIPS.length]) + '</p></aside>';
+  return h;
+}
+
+/* History */
+function chartSVG(P, kind){
+  var recs = P.timeline.slice(-21);
+  if (!recs.length) return '';
+  var W = 360, H = 176, L = 40, R = 8, T = 12, B = 26, iw = W - L - R, ih = H - T - B, n = recs.length, bw = iw / n;
+  var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (kind === 'lat' ? 'Minutes to fall asleep by night' : kind === 'wake' ? 'Night wakings by night' : 'Time asleep by night') + '">';
+  var y;
+  if (kind === 'stretch'){
+    var pts = P.timeline.filter(function(r){ return r.counted && r.r && r.r.w3 != null; }).slice(-28);
+    if (!pts.length) return '<p class="small">Log naps on the Day tab and this chart shows how the stretch before bed shapes his nights.</p>';
+    var xlo = 120, xhi = 420;
+    var X = function(v){ return L + (Math.min(xhi, Math.max(xlo, v)) - xlo) / (xhi - xlo) * iw; };
+    var Y = function(v){ return T + ih - (Math.min(v, 60) / 60) * ih; };
+    var sp = sweetSpot(P.timeline);
+    if (sp && sp.mid) svg += '<rect class="band" x="' + X(sp.lo).toFixed(1) + '" y="' + T + '" width="' + (X(sp.hi) - X(sp.lo)).toFixed(1) + '" height="' + ih + '"/>';
+    [0, 15, 30, 45, 60].forEach(function(v){ svg += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text class="ax" x="' + (L - 6) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + (v === 60 ? '60+' : v) + '</text>'; });
+    for (var hx = 2; hx <= 7; hx++) svg += '<text class="ax" x="' + X(hx * 60).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + hx + ' h</text>';
+    pts.forEach(function(r){ svg += '<circle class="c-' + r.rating + '" cx="' + X(r.r.w3).toFixed(1) + '" cy="' + Y(r.r.latency).toFixed(1) + '" r="4.5"/>'; });
+    return svg + '</svg>';
+  }
+  if (kind === 'lat' || kind === 'wake'){
+    var ymax = kind === 'lat' ? 60 : Math.max(4, Math.max.apply(null, recs.map(function(r){ return (r.entry && r.entry.wakings) || 0; })));
+    y = function(v){ return T + ih - (Math.min(v, ymax) / ymax) * ih; };
+    var ticks = kind === 'lat' ? [0, 15, 30, 45, 60] : [0, Math.round(ymax / 2), ymax];
+    ticks.forEach(function(v){ svg += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/><text class="ax" x="' + (L - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + (kind === 'lat' && v === 60 ? '60+' : v) + '</text>'; });
+    if (kind === 'lat') svg += '<line class="goal" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(15).toFixed(1) + '" y2="' + y(15).toFixed(1) + '"/>';
+    recs.forEach(function(r, i){
+      var x = L + i * bw + bw * 0.18, w = bw * 0.64, v = null, cls = '';
+      if (kind === 'lat'){ if (r.counted){ v = r.entry.latency; cls = 'c-' + r.rating; } else if (r.paused && r.entry && typeof r.entry.latency === 'number'){ v = r.entry.latency; cls = 'c-paused'; } }
+      else if (r.entry && (r.counted || r.paused || r.entry.wakings)){ v = r.entry.wakings || 0; cls = r.paused ? 'c-paused' : 'c-wake'; }
+      if (v == null){ svg += '<circle class="c-miss" cx="' + (x + w / 2).toFixed(1) + '" cy="' + (T + ih - 2) + '" r="1.8"/>'; return; }
+      var hh = Math.max(2, T + ih - y(v));
+      svg += '<rect class="' + cls + '" x="' + x.toFixed(1) + '" y="' + (T + ih - hh).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="2"/>';
+    });
+  } else {
+    var pts = recs.map(function(r, i){ if (!r.counted) return null; var cm = toMin(r.entry.crib); return { i:i, v:(cm != null ? cm : r.planned.crib) + r.entry.latency, rating:r.rating }; });
+    var vals = pts.filter(Boolean).map(function(p){ return p.v; });
+    var lo = Math.floor(Math.min.apply(null, [P.target - 15].concat(vals)) / 30) * 30;
+    var hi = Math.ceil(Math.max.apply(null, [P.base + 30].concat(vals)) / 30) * 30;
+    if (hi - lo < 60) hi = lo + 60;
+    y = function(v){ return T + (v - lo) / (hi - lo) * ih; };
+    svg += '<rect class="band" x="' + L + '" y="' + y(P.target).toFixed(1) + '" width="' + iw + '" height="' + (y(P.target + 30) - y(P.target)).toFixed(1) + '"/>';
+    var step = (hi - lo) > 180 ? 60 : 30;
+    for (var t = lo; t <= hi; t += step) svg += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '"/><text class="ax" x="' + (L - 6) + '" y="' + (y(t) + 4).toFixed(1) + '" text-anchor="end">' + fmt12(t, false) + '</text>';
+    var d = '';
+    pts.forEach(function(p){ if (!p) return; d += (d ? 'L' : 'M') + (L + p.i * bw + bw / 2).toFixed(1) + ' ' + y(p.v).toFixed(1); });
+    if (d) svg += '<path class="line" d="' + d + '"/>';
+    pts.forEach(function(p){ if (p) svg += '<circle class="c-' + p.rating + '" cx="' + (L + p.i * bw + bw / 2).toFixed(1) + '" cy="' + y(p.v).toFixed(1) + '" r="4"/>'; });
+  }
+  [0, Math.floor((n - 1) / 2), n - 1].filter(function(v, i, a){ return a.indexOf(v) === i; }).forEach(function(i){
+    svg += '<text class="ax" x="' + (L + i * bw + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + fmtShort(recs[i].date) + '</text>';
+  });
+  return svg + '</svg>';
+}
+function nightSleep(rec){
+  var e = rec.entry; if (!e || !rec.counted) return null;
+  var cm = toMin(e.crib); var asleep = (cm != null ? cm : rec.planned.crib) + e.latency;
+  var wk = toMin(e.wake); if (wk == null) return null;
+  var dur = wk + 1440 - asleep;
+  return (dur > 360 && dur < 900) ? dur : null;
+}
+function historyHTML(){
+  if (!hasPlan()) return welcomeHTML();
+  var s0 = normalizeSettings(store.settings), today = todayKey();
+  if (today < s0.startDate) return '<h1>History</h1><p>Nothing yet. Night 1 is ' + esc(fmtDay(s0.startDate)) + '.</p>';
+  var P = runPlan(store.settings, store.events, store.nights, today, store.days);
+  var h = '<h1>History</h1>';
+  var counted = P.timeline.filter(function(r){ return r.counted; }).slice(-7);
+  if (counted.length){
+    var mean = function(a){ return a.reduce(function(x, y){ return x + y; }, 0) / a.length; };
+    var lat = Math.round(mean(counted.map(function(r){ return r.entry.latency; })));
+    var wk = mean(counted.map(function(r){ return r.entry.wakings || 0; }));
+    var durs = counted.map(nightSleep).filter(function(v){ return v != null; });
+    var good = counted.filter(function(r){ return r.rating === 'good'; }).length;
+    var one = counted.length === 1;
+    var txt = (one ? 'First logged night: asleep in ' + lat + ' min, ' + wk + ' waking' + (wk === 1 ? '' : 's') : 'Last ' + counted.length + ' logged nights: asleep in ' + lat + ' min on average, ' + (Math.round(wk * 10) / 10) + ' wakings a night') + (durs.length ? ', about ' + fmtDur(mean(durs)) + ' of night sleep' : '') + '.' + (one ? '' : ' ' + good + ' good.');
+    h += '<p class="small">' + esc(txt) + '</p>';
+  }
+  h += '<div class="seg" role="group" aria-label="Chart">' + [['lat','Time to fall asleep'],['wake','Wakings'],['asleep','Asleep at'],['stretch','Nap stretch']].map(function(o){ return '<button data-act="chart" data-kind="' + o[0] + '" aria-pressed="' + (chartKind === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+  h += chartSVG(P, chartKind);
+  if (chartKind === 'lat') h += '<div class="legend"><span><i style="background:var(--good)"></i>Good</span><span><i style="background:var(--ok)"></i>Okay</span><span><i style="background:var(--rough)"></i>Rough</span><span>Dashed line: 15 min</span></div>';
+  else if (chartKind === 'stretch') h += '<p class="small">Each dot is a night: hours from his last nap to the crib, against minutes to fall asleep. Shaded: his best range so far.</p>';
+  else if (chartKind === 'asleep') h += '<div class="legend"><span><i style="background:var(--lamp);opacity:.5"></i>Goal: asleep ' + fmt12(P.target) + ' to ' + fmt12(P.target + 30) + '</span><span>Earlier is higher</span></div>';
+  h += '<ul class="hlist">';
+  P.timeline.slice().reverse().forEach(function(r){
+    var pl = r.planned, e = r.entry || {};
+    var stepTxt = pl.fadeDone ? 'On his own' : 'Step ' + (pl.step + 1);
+    var sub = 'Night ' + pl.night + '. ' + stepTxt + '. Crib ' + fmt12(toMin(e.crib) != null ? toMin(e.crib) : pl.crib) + '.' + (r.dm && r.dm.total != null ? ' Naps ' + fmtDur(r.dm.total) + '.' : '') + (r.dm && r.dm.w3 != null ? ' Last stretch ' + fmtDur(r.dm.w3) + '.' : '');
+    var chip, line;
+    if (r.counted){ chip = '<span class="rchip ' + r.rating + '">' + RATING[r.rating] + '</span>'; line = summaryLine(e); }
+    else if (r.paused){ chip = '<span class="rchip paused">Paused</span>'; line = 'Paused: ' + (e.pause || []).map(function(x){ return PAUSE[x].toLowerCase(); }).join(', ') + '.'; }
+    else { chip = '<span class="rchip none">Not logged</span>'; line = (e.wakings ? e.wakings + ' waking' + (e.wakings > 1 ? 's' : '') + ' noted. ' : '') + (readOnly ? '' : 'Tap to log.'); }
+    h += '<li><button class="hbtn" data-act="log" data-k="' + r.date + '"' + (readOnly ? ' disabled' : '') + '><span class="hdate">' + esc(fmtDay(r.date)) + '</span>' + chip + '<span class="hsub">' + esc(sub) + ' ' + esc(line) + (e.notes ? ' Note: ' + esc(e.notes) : '') + '</span></button></li>';
+  });
+  return h + '</ul>';
+}
+
+/* Plan */
+function planHTML(){
+  if (!hasPlan()) return welcomeHTML();
+  var s0 = normalizeSettings(store.settings), today = todayKey();
+  var viewK = today < s0.startDate ? s0.startDate : today;
+  var P = runPlan(store.settings, store.events, store.nights, viewK, store.days);
+  var rec = P.timeline[P.timeline.length - 1], pl = rec.planned, s = P.s;
+  var fromK = (rec.counted || rec.paused) ? addDays(viewK, 1) : viewK;
+  var proj = projectPlan(P, fromK);
+  var h = '<h1>The plan</h1>';
+  h += '<p>Two tracks. First the help fades, one step at a time. Then bedtime moves earlier, 15 minutes at a time. Only one thing changes on any night.</p>';
+  h += '<section class="block"><h2>Help, fading</h2>' + fadeBarsHTML(pl.step, pl.fadeDone, true);
+  var counts = STEPS.map(function(){ return 0; });
+  P.timeline.forEach(function(r){ if (r.counted && !r.planned.fadeDone) counts[r.planned.step]++; });
+  h += '<ol class="steps-list">';
+  STEPS.forEach(function(st, i){
+    var status = (pl.fadeDone || i < pl.step) ? '<span class="rchip good">Done</span>' : (i === pl.step ? '<span class="rchip ok">Tonight</span>' : '<span class="rchip none">Later</span>');
+    var meta = counts[i] ? counts[i] + ' logged night' + (counts[i] > 1 ? 's' : '') : (i === P.unlockIdx ? 'Bedtime starts moving after this step' : '');
+    if (counts[i] && i === P.unlockIdx) meta += '. Bedtime starts moving after this step';
+    h += '<li><details' + (i === pl.step && !pl.fadeDone ? ' open' : '') + '><summary><span class="sname">Step ' + (i + 1) + '. ' + esc(st.title) + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</span>' + status + '</summary><div class="sbody">';
+    h += '<ol class="do">' + st.bed.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
+    h += '<p><strong>If he fusses.</strong> ' + esc(st.fuss) + '</p><p><strong>At night.</strong> ' + esc(st.night) + '</p></div></details></li>';
+  });
+  h += '</ol></section>';
+  h += '<section class="block"><h2>Bedtime, moving earlier</h2>';
+  var times = []; for (var t = Math.max(P.base, pl.crib); t > P.target; t -= 15) times.push(t); times.push(P.target);
+  h += '<div class="times">' + times.map(function(t){ var cls = t === pl.crib ? 'now' : (t > pl.crib ? 'done' : ''); return '<span class="' + cls + '">' + fmt12(t) + '</span>'; }).join('') + '</div>';
+  h += '<p class="small">Times are when he goes in the crib. The routine starts ' + (s.feedMin + s.booksMin + s.prayersMin) + ' minutes before. ' + (pl.unlocked ? 'Moving now.' : 'Starts after Step ' + (P.unlockIdx + 1) + '.') + '</p></section>';
+  h += '<section class="block"><h2>Where this is heading</h2>';
+  var lines = [];
+  if (!pl.fadeDone && proj.outIn > 0) lines.push('Out of the room (Step ' + STEPS.length + '): about ' + fmtDay(proj.outDate) + '.');
+  else if (!pl.fadeDone) lines.push('He’s on the last step now.');
+  else lines.push('He falls asleep on his own. Keep the routine steady.');
+  if (proj.movesLeft) lines.push('In the crib by ' + fmt12(P.target) + ': about ' + fmtDay(proj.bedDate) + '.');
+  else lines.push('Bedtime is at the goal, ' + fmt12(P.target) + '.');
+  h += '<ul class="rules">' + lines.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+  h += '<p class="small">Based on his pace so far, about ' + proj.paceA + ' nights per step. Assumes every night gets logged; it sharpens as you go.</p></section>';
+  h += '<section class="block"><h2>Change it by hand</h2><p class="small">Applies starting tonight. The plan keeps adjusting on its own afterward.</p>';
+  if (readOnly) h += '<p class="small">View only.</p>';
+  else {
+    h += '<div class="adjust">';
+    h += '<button class="btn btn-quiet" data-act="ev" data-kind="next"' + (pl.fadeDone ? ' disabled' : '') + '>Skip to next step</button>';
+    h += '<button class="btn btn-quiet" data-act="ev" data-kind="back"' + (pl.step === 0 && !pl.fadeDone ? ' disabled' : '') + '>Go back a step</button>';
+    h += '<button class="btn btn-quiet" data-act="ev" data-kind="earlier"' + (pl.crib <= P.target ? ' disabled' : '') + '>Bedtime 15 min earlier</button>';
+    h += '<button class="btn btn-quiet" data-act="ev" data-kind="later">Bedtime 15 min later</button>';
+    h += '</div><button class="btn btn-quiet btn-wide" data-act="undo"' + (store.events.length ? '' : ' disabled') + '>Undo last change</button>';
+  }
+  h += '</section>';
+  var ctxK = today < s.startDate ? s.startDate : today, ctx = dayContext(ctxK), spt = sweetSpot(P.timeline);
+  h += '<section class="block"><h2>Naps, shaped around bedtime</h2>';
+  h += '<p>Each day the Day tab works backward from that night’s crib time. While bedtime is late, it suggests later naps and a longer last stretch. As bedtime moves earlier, the naps move earlier with it.</p>';
+  h += '<p class="small">Today: ' + ctx.plan.slots.map(function(sl){ return 'nap ' + sl.n + ' ' + (sl.planned ? 'about ' : '') + fmt12(sl.start) + ' to ' + fmt12(sl.end); }).join(', ') + '. Target from the last nap to the crib: ' + fmtDur(ctx.tgt.lo) + ' to ' + fmtDur(ctx.tgt.hi) + '.</p>';
+  if (spt && spt.mid) h += '<p class="small">So far his best nights came after ' + fmtDur(spt.lo) + ' to ' + fmtDur(spt.hi) + ' from his last nap to the crib (' + spt.count + ' of ' + spt.n + ' nights with naps logged). The targets lean toward that.</p>';
+  else h += '<p class="small">Log naps for about a week (' + ((spt && spt.n) || 0) + ' of 6 nights so far) and the plan learns which stretch gives him his best nights.</p>';
+  h += '<a class="btn btn-quiet btn-wide" style="display:block;text-decoration:none" href="#day">Open the Day plan</a></section>';
+  h += '<section class="block"><h2>How it adjusts</h2><ul class="rules">';
+  [
+    'A night is good when he’s asleep within 15 minutes of the crib, with fussing at most and no extra help. Okay and rough nights are judged the same way.',
+    'Each step lasts at least ' + s.nightsPerStep + ' nights. It moves on once ' + (s.nightsPerStep - 1) + ' of the last ' + s.nightsPerStep + ' are good and the last one wasn’t rough. If it’s been ' + (s.nightsPerStep + 2) + ' nights with no rough night in the last 3, it moves on anyway.',
+    'Two rough nights in a row: back one step. On the first step, bedtime goes 15 minutes later instead.',
+    'Bedtime starts moving after Step ' + (P.unlockIdx + 1) + '. It moves 15 minutes earlier after ' + s.nightsPerStep + ' nights with ' + (s.nightsPerStep - 1) + ' good, or after 2 quick, calm nights in a row.',
+    'If he lies awake calmly over 30 minutes on 2 of 3 nights, he isn’t tired enough yet, so bedtime goes 15 minutes later (at most 30 minutes past the start).',
+    'Rough nights right after a nap problem (very short naps, or a very long or very short stretch before bed) don’t count toward stepping back.',
+    'If he lies awake after a late last nap, bedtime doesn’t move later. The Day tab moves the nap instead.',
+    'Sick, shots, or travel nights get marked paused and don’t count. Unlogged nights don’t count either.'
+  ].forEach(function(x){ h += '<li>' + esc(x) + '</li>'; });
+  h += '</ul></section>';
+  h += '<section class="block"><h2>Settings</h2><p class="small">First night ' + esc(fmtDay(s.startDate)) + '. Routine starts at ' + fmt12(toMin(s.routineStart)) + ' on night 1. Goal: in the crib by ' + fmt12(P.target) + '. Wakes for the day around ' + fmt12(toMin(s.wakeTime)) + '. Night feeds: ' + esc(FEEDPLAN[s.feedPlan].name.toLowerCase()) + '.</p>';
+  if (!readOnly) h += '<button class="btn btn-quiet btn-wide" data-act="settings">Edit settings</button>';
+  h += '</section><section class="block"><h2>Sync between phones</h2><div class="status-box" id="syncStatus"><p>' + syncDetail() + '</p></div>';
+  h += '<button class="btn btn-quiet btn-wide" data-act="sync">' + (gh ? 'Sync settings' : 'Connect sync') + '</button></section>';
+  return h;
+}
+
+/* Guide */
+function guideHTML(){
+  function sec(title, items, open, src){ return '<details' + (open ? ' open' : '') + '><summary>' + title + '</summary><ul>' + items.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' + (src ? '<p class="src">' + src + '</p>' : '') + '</details>'; }
+  var h = '<h1>Guide</h1><p>Short answers for the hard moments. Pediatric sleep research backs the whole plan; sources are at the bottom.</p><div class="guide">';
+  h += sec('Before night 1', [
+    'Connect sync on both phones so you share one log. Then set up the plan on one phone.',
+    'Ask daycare for his nap and feed times each day (most send a report) and add them on the Day tab.',
+    'Pick one goodnight line and one short song. Use the exact same ones every night, at bedtime and at night wakings.',
+    'Room: dark (blackout shades), on the cool side, white noise across the room on low.',
+    'Crib: firm mattress on its lowest setting now that he pulls up, fitted sheet, sleep sack. Nothing else in the crib until his first birthday.',
+    'Agree on the plan together. Whoever is on duty follows tonight’s step, at bedtime and at 2 am.',
+    'Ask your pediatrician about night feeds before cutting any, then set your feed plan in Settings.',
+    'Start on a night with no travel or shots coming up for a week or so.',
+    'The late start works because it matches when he’s truly sleepy. If he usually falls asleep well before 8:50 now, set an earlier start in Settings.'
+  ], true);
+  h += sec('The routine', [
+    'Same order every night: feed with the lights on, brush teeth, diaper and PJs, books, prayers, song, crib. About 30 to 45 minutes total.',
+    'The feed goes first, never last. If he starts dozing while eating, gently rouse him: burp, talk, switch sides.',
+    'Dim the lights after the feed. No screens.',
+    'Consistency is the medicine. More nights a week with the same routine means better sleep.',
+    'On a rough nap day it’s fine to start up to 30 minutes early. Log the real times.'
+  ]);
+  h += sec('Night wakings', [
+    'Everyone wakes several times a night. The goal isn’t zero wakings; it’s him getting himself back to sleep.',
+    'Wait a few minutes first. Many wakings end on their own.',
+    'Then respond the same way you did at bedtime that night. Same step, same words, lights off.',
+    'Extra cuddling, feeding, or chatting at night tends to bring on more wakings.',
+    'Wakings lag behind bedtime. Expect them for a couple of weeks after he’s falling asleep on his own at bedtime.',
+    'If he’s falling asleep alone at bedtime but still waking a lot after 2 to 3 more weeks, talk to your pediatrician about timed check-ins. In the main study (Gradisar 2016), a later bedtime alone helped babies fall asleep faster, but timed check-ins were what cut wakings.',
+    'Use the He woke up button. It shows tonight’s steps in dim red light and counts wakings for the log.'
+  ]);
+  h += sec('Night feeds', [
+    'Many babies his age can go all night without milk, but some still take a feed. Your pediatrician can tell you which fits him.',
+    'Keeping one: one window only, lights low, awake while he eats, back in the crib awake.',
+    'Weaning: about 1 oz less from a bottle or 2 minutes shorter nursing every 2 nights. Stop once it’s about 2 oz or under 5 minutes.',
+    'Make up the milk during the day.'
+  ]);
+  h += sec('Naps and daycare', [
+    'Most babies his age take 2 naps and need about 12 to 16 hours of sleep a day in total, with 9 to 12 of those at night.',
+    'Keep both naps. A third, late afternoon nap is usually dropped around 9 months so bedtime can move earlier.',
+    'Longer naps and naps that end late tend to push sleep later and shorten the night, at least in toddler studies. That’s why the Day tab caps a nap when it would crowd bedtime.',
+    'Typical stretches awake at this age run about 2 ¾ to 3 ½ hours, with the longest one before bed. The Day tab stretches or shrinks them to fit each night’s crib time.',
+    'Short-nap day? An earlier bedtime beats an overtired one. During the late-bedtime phase, a short catnap is the other option.',
+    'Don’t cut naps just to make him more tired at night. Overtired babies often fight sleep harder.',
+    'Add daycare’s nap times from their report. The plan uses them to judge each night fairly.',
+    'At home, use the same settling step for naps that you use at bedtime when you can.'
+  ]);
+  h += sec('Feeding around sleep', [
+    'Most babies his age take breast milk or formula 3 to 4 times a day, about 24 oz if it’s all bottles, plus 3 meals and a snack or two.',
+    'Feed when he wakes, not to get him to sleep: milk first thing in the morning and after each nap.',
+    'Keep about 2 ½ hours before the bedtime feed free of milk, so the bedtime feed is a full one.',
+    'Dinner about an hour before the bedtime feed.',
+    'After the bedtime feed, brush his teeth, then books and bed. Never put him down with a bottle.',
+    'Cutting night feeds? Full daytime feeds make the nights easier.'
+  ]);
+  h += sec('Rough patches', [
+    'The second night of a change is often worse than the first. Hold steady.',
+    'Sick (fever, ear pain, vomiting): comfort him however he needs and mark the night as paused. Pick back up at the same step when he’s well; the plan steps back by itself if it has to.',
+    'Teething: a 2025 study filmed babies’ sleep and found no difference on teething nights. Don’t pause for teething alone.',
+    'Separation anxiety is normal right now. Play peekaboo and practice quick, cheerful goodbyes during the day.',
+    'Standing and stuck: lay him down once, then back to your step. During the day, practice going from standing to sitting.',
+    'If he ever cries hard enough to throw up, calmly clean up, change him, and lay him back down awake.',
+    'Both of you can do bedtime. What matters is doing the same step the same way.',
+    'If his crib is in your room, the last steps become: lie in your bed facing away, then step out until he’s asleep.'
+  ]);
+  h += sec('Early mornings', [
+    'Before his usual wake up time, treat it like night: dark, quiet, same step.',
+    'At wake up time, make it obvious: lights on, curtains open, a big good morning.',
+    'Early wakes often come from overtiredness or light, and tend to improve as bedtime moves earlier and the room stays dark.'
+  ]);
+  h += sec('Safe sleep', [
+    'On his back for every sleep. If he rolls over on his own, you can leave him.',
+    'Firm, flat mattress and a fitted sheet. No blankets, pillows, bumpers, or stuffed animals until age 1.',
+    'Sleep sack instead of blankets, not weighted. Don’t overbundle.',
+    'Mattress at its lowest setting. Cords, blinds, and curtains out of reach of the crib.',
+    'Sound machine across the room on low, never in the crib or on the rail.'
+  ]);
+  var L = function(url, txt){ return '<a href="' + url + '" target="_blank" rel="noopener">' + txt + '</a>'; };
+  h += sec('What the research says', [
+    L('https://pubmed.ncbi.nlm.nih.gov/27221288/', 'Gradisar 2016, Pediatrics') + ': in 43 babies 6 to 16 months, a later bedtime pulled earlier (bedtime fading) and timed check-ins both cut the time to fall asleep. Check-ins also cut wakings. No rise in stress hormones and no attachment problems a year later.',
+    L('https://www.apa.org/pubs/books/supplemental/pediatric-sleep-problems/Nighttime_Awakenings_Parental_Presence.pdf', 'Meltzer and Crabtree, APA clinical handout') + ': move the feed to the start of the routine, rock to sleep a few nights, then rock briefly and lay him down awake, stay until he’s asleep, then move toward the door every 3 to 5 good nights. This app follows that path.',
+    L('https://pmc.ncbi.nlm.nih.gov/articles/PMC4402657', 'Mindell 2015, Sleep') + ': over 10,000 kids in 14 countries. More nights a week with a routine meant earlier bedtimes, faster sleep, fewer wakings, and more sleep.',
+    L('https://pubmed.ncbi.nlm.nih.gov/27354460/', 'Paul 2016, INSIGHT trial, Pediatrics') + ': keeping feeding out of the last step, laying babies down drowsy but awake, and an earlier bedtime led to longer night sleep.',
+    L('https://findanexpert.unimelb.edu.au/scholarlywork/404862-five-year-follow-up-of-harms-and-benefits-of-behavioral-infant-sleep-intervention--randomized-trial', 'Price 2012, Pediatrics') + ': five years after methods like camping out and controlled comforting, no harm to behavior, stress, or the parent-child bond.',
+    L('https://pmc.ncbi.nlm.nih.gov/articles/PMC4887423', 'Parent presence studies') + ': babies whose parent is there as they fall asleep tend to wake more at night. That’s why the last steps move you out of the room.',
+    L('https://www.pubmed.gov/24590753/', 'Hugh 2014, Pediatrics') + ': many sound machines get loud enough at the crib rail to risk hearing. Keep them far away and low.',
+    L('https://pubmed.ncbi.nlm.nih.gov/39788183/', 'Teething and sleep, J Pediatrics 2025') + ': filmed sleep showed no difference between teething and non-teething nights.',
+    L('https://www.mayoclinic.org/healthy-lifestyle/infant-and-toddler-health/in-depth/art-20047421', 'Mayo Clinic, baby naps') + ': most babies this age nap twice a day, and dropping a late third nap around 9 months helps bedtime move earlier.',
+    L('https://pmc.ncbi.nlm.nih.gov/articles/PMC4899693', 'Nakagawa 2016, Scientific Reports') + ': in toddlers, longer naps and later nap end times went with later sleep onset and shorter nights.',
+    L('https://www.healthychildren.org/english/ages-stages/baby/feeding-nutrition/pages/sample-one-day-menu-for-an-8-to-12-month-old.aspx', 'AAP sample menu, 8 to 12 months') + ' and ' + L('https://www.healthychildren.org/English/ages-stages/baby/teething-tooth-care/Pages/How-to-Prevent-Tooth-Decay-in-Your-Baby.aspx', 'AAP on tooth decay') + ': about 24 oz of milk a day at this age, and brush after the last feed, then book, then bed.',
+    L('https://kidshealth.org/en/parents/sleep812m.html', 'KidsHealth, 8 to 12 months') + ' and ' + L('https://raisingchildren.net.au/toddlers/sleep/better-sleep-settling/night-weaning', 'Raising Children Network, night weaning') + ': sleep needs, safe sleep, and gradual night weaning.'
+  ], false, 'This is general information, not medical advice. Check with your pediatrician, especially about night feeds or if anything seems off with his health.');
+  return h + '</div>';
+}
+
+/* ===== Sheets ===== */
+function openSheet(html){ var el = $('#sheet'); el.innerHTML = html; document.body.classList.add('locked'); var f = el.querySelector('h2, [data-autofocus]'); if (f){ f.setAttribute('tabindex','-1'); f.focus({ preventScroll:true }); } }
+function closeSheet(){ clearInterval(nightClock); clearInterval(nightTimer); nightClock = nightTimer = null; $('#sheet').innerHTML = ''; sheetOpen = null; document.body.classList.remove('locked'); renderAll(true); }
+function chip(name, value, label, checked, type){ return '<label class="chip"><input type="' + (type || 'radio') + '" name="' + name + '" value="' + esc(value) + '"' + (checked ? ' checked' : '') + '><span>' + esc(label) + '</span></label>'; }
+function stepper(name, val){ return '<div class="stepper"><button type="button" data-stp="' + name + '" data-d="-1" aria-label="One fewer">−</button><output id="o-' + name + '">' + val + '</output><button type="button" data-stp="' + name + '" data-d="1" aria-label="One more">+</button><input type="hidden" name="' + name + '" value="' + val + '"></div>'; }
+
+function openLog(k){
+  if (!hasPlan() || readOnly) return;
+  var s0 = normalizeSettings(store.settings), today = todayKey();
+  if (k < s0.startDate){ toast('That night is before the plan starts.'); return; }
+  var P = runPlan(store.settings, store.events, store.nights, k > today ? k : today, store.days);
+  var rec = P.timeline.filter(function(r){ return r.date === k; })[0];
+  if (!rec) return;
+  var pl = rec.planned, e = store.nights[k] || {};
+  var lat = typeof e.latency === 'number' ? LATS.reduce(function(a, b){ return Math.abs(b - e.latency) < Math.abs(a - e.latency) ? b : a; }) : null;
+  var lastWho = Object.keys(store.nights).sort().reverse().map(function(x){ return store.nights[x].who; }).filter(Boolean)[0];
+  var who = e.who || lastWho || '';
+  var stepName = pl.fadeDone ? 'On his own' : 'Step ' + (pl.step + 1) + ', “' + STEPS[pl.step].title + '”';
+  var oldLabel = (pl.step === 0 && !pl.fadeDone) ? 'Old way: fed to sleep' : 'Old way: fed or rocked to sleep';
+  var h = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Log a night"><div class="sheet-in"><form id="logForm" data-k="' + k + '" novalidate>';
+  h += '<div class="sheet-head"><div><p class="meta">Night ' + pl.night + ', ' + esc(fmtDay(k)) + '</p><h2>How did it go?</h2></div><button type="button" class="btn btn-quiet" data-act="close">Close</button></div>';
+  h += '<p class="small">Planned: ' + esc(stepName) + ', in the crib by ' + fmt12(pl.crib) + '.</p>';
+  h += '<fieldset><legend>Who did bedtime</legend><div class="chips">' + Object.keys(WHO).map(function(v){ return chip('who', v, WHO[v], who === v); }).join('') + '</div></fieldset>';
+  h += '<label class="field"><span>In the crib at</span><input type="time" name="crib" value="' + esc(e.crib || fromMin(pl.crib)) + '"></label>';
+  h += '<fieldset><legend>Minutes to fall asleep<span class="hint">From crib to asleep, a rough guess is fine.</span></legend><div class="chips">' + LATS.map(function(v){ return chip('latency', v, v === 60 ? '60+' : String(v), lat === v); }).join('') + '</div></fieldset>';
+  h += '<fieldset><legend>Help he needed<span class="hint">Compared with tonight’s step.</span></legend><div class="chips">' + ['less','same','more','old'].map(function(v){ return chip('help', v, v === 'old' ? oldLabel : HELP[v], (e.help || 'same') === v); }).join('') + '</div></fieldset>';
+  h += '<fieldset><legend>Crying at bedtime</legend><div class="chips">' + Object.keys(CRY).map(function(v){ return chip('cry', v, CRY[v], e.cry === v); }).join('') + '</div></fieldset>';
+  h += '<div class="two"><fieldset><legend>Night wakings</legend>' + stepper('wakings', e.wakings || 0) + '</fieldset><fieldset><legend>Night feeds</legend>' + stepper('feeds', e.feeds || 0) + '</fieldset></div>';
+  h += '<fieldset><legend>Did night wakings get the same step?<span class="hint">Skip if he slept through.</span></legend><div class="chips">' + Object.keys(NIGHTUSE).map(function(v){ return chip('nightUse', v, NIGHTUSE[v], e.nightUse === v); }).join('') + '</div></fieldset>';
+  h += '<label class="field"><span>Up for the day at<span class="hint">The next morning. Naps go on the Day tab.</span></span><input type="time" name="wake" value="' + esc(e.wake || '') + '"></label>';
+  h += '<fieldset><legend>Pause this night?<span class="hint">Paused nights don’t count toward the plan.</span></legend><div class="chips">' + Object.keys(PAUSE).map(function(v){ return chip('pause', v, PAUSE[v], (e.pause || []).indexOf(v) >= 0, 'checkbox'); }).join('') + '</div></fieldset>';
+  h += '<label class="field"><span>Notes</span><textarea name="notes" maxlength="1000">' + esc(e.notes || '') + '</textarea></label>';
+  h += '<p class="err" id="logErr" role="alert"></p>';
+  h += '<div class="sheet-actions"><button type="submit" class="btn btn-primary">Save night</button>' + (store.nights[k] ? '<button type="button" class="btn btn-danger" data-act="del" data-k="' + k + '">Delete this night</button>' : '') + '</div>';
+  h += '</form></div></div>';
+  sheetOpen = 'log';
+  openSheet(h);
+}
+function submitLog(form){
+  var k = form.getAttribute('data-k'), fd = new FormData(form);
+  var entry = { date:k, wakings:parseInt(fd.get('wakings'), 10) || 0, feeds:parseInt(fd.get('feeds'), 10) || 0, pause:fd.getAll('pause') };
+  var who = fd.get('who'); if (who) entry.who = who;
+  var crib = fd.get('crib'); if (toMin(crib) != null) entry.crib = crib;
+  var lat = fd.get('latency'); if (lat) entry.latency = parseInt(lat, 10);
+  var help = fd.get('help'); if (help) entry.help = help;
+  var cry = fd.get('cry'); if (cry) entry.cry = cry;
+  var nu = fd.get('nightUse'); if (nu) entry.nightUse = nu;
+  var wake = fd.get('wake'); if (toMin(wake) != null) entry.wake = wake;
+  var prevE = store.nights[k] || {}; if (prevE.napEnd) entry.napEnd = prevE.napEnd;
+  var notes = String(fd.get('notes') || '').trim(); if (notes) entry.notes = notes;
+  if (!entry.pause.length && (entry.latency == null || !entry.cry)){ $('#logErr').textContent = 'Pick the minutes to fall asleep and the crying, or mark the night as paused.'; return; }
+  closeSheet();
+  writeNight(k, entry).then(function(){ toast('Night saved.'); });
+}
+
+function openSettings(){
+  if (readOnly) return;
+  var s = normalizeSettings(store.settings || {});
+  var first = !hasPlan();
+  if (!s.startDate) s.startDate = todayKey();
+  var h = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Settings"><div class="sheet-in"><form id="setForm" novalidate>';
+  h += '<div class="sheet-head"><h2>' + (first ? 'Set up the plan' : 'Settings') + '</h2><button type="button" class="btn btn-quiet" data-act="close">Close</button></div>';
+  h += '<label class="field"><span>First night</span><input type="date" name="startDate" value="' + esc(s.startDate) + '"></label>';
+  h += '<label class="field"><span>Routine starts (night 1)<span class="hint">The feed. Pick a time when he’s really sleepy now. Your plan: 8:15 pm.</span></span><input type="time" name="routineStart" value="' + esc(s.routineStart) + '"></label>';
+  h += '<div class="two"><label class="field"><span>Feed (min)</span><input type="number" inputmode="numeric" name="feedMin" min="0" max="60" value="' + s.feedMin + '"></label><label class="field"><span>Teeth and PJs (min)</span><input type="number" inputmode="numeric" name="teethMin" min="0" max="20" value="' + s.teethMin + '"></label><label class="field"><span>Books (min)</span><input type="number" inputmode="numeric" name="booksMin" min="0" max="45" value="' + s.booksMin + '"></label><label class="field"><span>Prayers (min)</span><input type="number" inputmode="numeric" name="prayersMin" min="0" max="30" value="' + s.prayersMin + '"></label></div>';
+  h += '<label class="field"><span>Goal: in the crib by<span class="hint">7:00 pm puts him asleep around 7 to 7:30.</span></span><input type="time" name="targetCrib" value="' + esc(s.targetCrib) + '"></label>';
+  h += '<label class="field"><span>He usually wakes for the day at</span><input type="time" name="wakeTime" value="' + esc(s.wakeTime) + '"></label>';
+  h += '<fieldset><legend>Nights per step<span class="hint">Your plan: 3.</span></legend><div class="chips">' + [2,3,4].map(function(v){ return chip('nightsPerStep', v, String(v), s.nightsPerStep === v); }).join('') + '</div></fieldset>';
+  h += '<fieldset><legend>Start moving bedtime earlier</legend><div class="chips">' + chip('unlockAfter', 'still', 'After Step 4, like a rock', s.unlockAfter === 'still') + chip('unlockAfter', 'out', 'After Step 7, out of the room', s.unlockAfter === 'out') + '</div></fieldset>';
+  h += '<fieldset><legend>Night feeds<span class="hint">Ask your pediatrician before cutting feeds.</span></legend><div class="chips">' + Object.keys(FEEDPLAN).map(function(v){ return chip('feedPlan', v, FEEDPLAN[v].name, s.feedPlan === v); }).join('') + '</div></fieldset>';
+  h += '<div class="sheet-actions"><button type="submit" class="btn btn-primary">' + (first ? 'Start the plan' : 'Save settings') + '</button></div>';
+  h += '</form>';
+  if (!first){
+    h += '<section class="block"><h2>Backup</h2><p class="small">Copy everything as text to keep a backup, or paste a backup to restore it.</p>';
+    h += '<button type="button" class="btn btn-quiet btn-wide" data-act="export">Show backup text</button>';
+    h += '<textarea id="backupText" aria-label="Backup text" style="margin-top:10px" placeholder="Backup text shows here. Paste a backup here to restore."></textarea>';
+    h += '<button type="button" class="btn btn-quiet btn-wide" data-act="import" style="margin-top:10px">Restore from pasted text</button></section>';
+  }
+  h += '</div></div>';
+  sheetOpen = 'settings';
+  openSheet(h);
+}
+function submitSettings(form){
+  var fd = new FormData(form), raw = {};
+  ['startDate','routineStart','feedMin','teethMin','booksMin','prayersMin','targetCrib','wakeTime','nightsPerStep','unlockAfter','feedPlan'].forEach(function(f){ var v = fd.get(f); if (v != null && v !== '') raw[f] = v; });
+  var s = normalizeSettings(raw);
+  if (!s.startDate){ toast('Pick the first night.'); return; }
+  closeSheet();
+  writePlan(s, store.events).then(function(){ toast('Plan saved.'); });
+}
+function doExport(){
+  var t = $('#backupText'); if (!t) return;
+  t.value = JSON.stringify(canonical(doc));
+  t.focus(); t.select();
+}
+function doImport(){
+  var t = $('#backupText'); if (!t) return;
+  var d; try { d = JSON.parse(t.value); } catch (e) { toast('That text isn’t a backup from this app.'); return; }
+  if (!d || d.app !== 'fade-to-sleep'){ toast('That text isn’t a backup from this app.'); return; }
+  closeSheet();
+  doc = mergeDocs(doc, upgradeDoc(d));
+  commit();
+  toast('Backup restored.');
+}
+
+/* Day tab: naps and feeds, planned around tonight */
+var dayView = null;
+function minutesNow(){ var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+function dayContext(k){
+  var s0 = normalizeSettings(store.settings || {}), today = todayKey();
+  var runTo = k > today ? k : today;
+  if (s0.startDate && runTo < s0.startDate) runTo = s0.startDate;
+  var P = s0.startDate ? runPlan(store.settings, store.events, store.nights, runTo, store.days) : null;
+  var rec = P ? P.timeline.filter(function(r){ return r.date === k; })[0] : null;
+  var s = P ? P.s : s0, target = toMin(s.targetCrib);
+  var crib = rec ? rec.planned.crib : baseCrib(s);
+  var unlocked = rec ? rec.planned.unlocked : false;
+  var late = !unlocked || (crib - target >= 60);
+  var spot = P ? sweetSpot(P.timeline) : null;
+  var tgt = stretchTarget(late, spot);
+  var prevNight = store.nights[addDays(k, -1)] || {};
+  var wakeLogged = toMin(prevNight.wake);
+  var wake = wakeLogged != null ? wakeLogged : toMin(s.wakeTime);
+  var day = store.days[k] || { naps:[], feeds:[] };
+  var naps = day.naps.map(function(n){ return { id:n.id, start:toMin(n.start), end:toMin(n.end), where:n.where, how:n.how }; }).filter(function(n){ return n.start != null; });
+  var isToday = k === today, now = isToday ? minutesNow() : null;
+  var plan = solveDay({ wake:wake, crib:crib, target:tgt, naps:naps, now:now });
+  var rt = routineTimes(s, crib);
+  var feeds = planFeeds({ wake:wake, slots:plan.slots, routineStart:rt.start, logged:day.feeds, now:now });
+  var stepName = rec ? (rec.planned.fadeDone ? 'He falls asleep on his own' : 'Step ' + (rec.planned.step + 1) + ', ' + STEPS[rec.planned.step].title) : 'Step 1, ' + STEPS[0].title;
+  return { k:k, s:s, P:P, rec:rec, crib:crib, late:late, tgt:tgt, spot:spot, wake:wake, wakeKnown:wakeLogged != null, naps:naps, day:day, plan:plan, rt:rt, feeds:feeds, now:now, isToday:isToday, daycare:isDaycare(k), stepName:stepName };
+}
+function eveningAdvice(c){
+  var S = c.tgt, pl = c.plan, w3 = pl.w3, lastActual = null;
+  pl.slots.forEach(function(sl){ if (sl.actual) lastActual = sl.end; });
+  if (c.isToday && c.now != null){
+    var missed = pl.slots.filter(function(sl){ return sl.planned && c.now > sl.end + 30; });
+    if (missed.length) w3 = c.crib - (lastActual != null ? lastActual : c.wake);
+  }
+  if (w3 == null) return null;
+  var range = fmtDur(S.lo) + ' to ' + fmtDur(S.hi);
+  if (w3 > S.hi + 15){
+    var shift = Math.min(30, Math.ceil((w3 - S.hi) / 15) * 15);
+    var txt = 'The stretch from his last nap to the crib will be about ' + fmtDur(w3) + ', longer than his target of ' + range + '. ';
+    var cat = null;
+    if (c.late && lastActual != null){ var cs = r5(lastActual + 150), ce = cs + 25; if (ce <= c.crib - 165) cat = { s:cs, e:ce }; }
+    if (cat) txt += 'Either a 20 to 30 minute catnap around ' + fmt12(cat.s) + ' (stroller or car is fine, up by ' + fmt12(cat.e) + '), or start the routine ' + shift + ' minutes early, in the crib by ' + fmt12(c.crib - shift) + '.';
+    else txt += 'Start the routine ' + shift + ' minutes early tonight, in the crib by ' + fmt12(c.crib - shift) + '. An earlier night beats an overtired one.';
+    return { kind:'long', text:txt, shift:shift, w3:w3 };
+  }
+  if (w3 < S.lo - 15) return { kind:'short', w3:w3, text:'The stretch from his last nap to the crib will be about ' + fmtDur(w3) + ', shorter than his target of ' + range + '. He may lie awake longer tonight, and the plan won’t move bedtime later because of it. Next time, aim to have the last nap over by ' + fmt12(r5(c.crib - S.mid)) + '.' };
+  return { kind:'ok', w3:w3, text:'Stretch from his last nap to the crib: about ' + fmtDur(w3) + '. That’s right in his target range of ' + range + '.' };
+}
+function feedNotes(c){
+  var out = [], fd = c.feeds;
+  if (fd.close.length) out.push('Milk at ' + fmt12(fd.close[fd.close.length - 1].t) + ' is close to the bedtime feed at ' + fmt12(c.rt.start) + ', so he may take less at bedtime. When you can, keep the 2 ½ hours before the bedtime feed milk free.');
+  if (c.isToday && c.now != null && c.now >= c.rt.start - 60 && fd.milkCount < 3) out.push('Only ' + fd.milkCount + ' milk feed' + (fd.milkCount === 1 ? '' : 's') + ' logged today. Most babies his age take 3 to 4 a day, so offer milk after naps.');
+  if (fd.oz) out.push('Bottles logged today: ' + fd.oz + ' oz. About 24 oz a day is typical at this age.');
+  if (c.day.naps.some(function(n){ return n.how === 'fed'; })) out.push('A nap that starts with feeding to sleep keeps the old habit going. At home, feed after he wakes instead.');
+  if (c.s.feedPlan !== 'keep1') out.push('Cutting night feeds? Full daytime feeds make the nights easier.');
+  return out;
+}
+function nextUpHTML(c){
+  if (!c.isToday) return '';
+  var now = c.now, pl = c.plan, h = '<section class="next">';
+  var live = pl.slots.filter(function(sl){ return sl.live; })[0];
+  var up = pl.slots.filter(function(sl){ return sl.planned && sl.end > now; })[0];
+  if (live){
+    h += '<p class="nt">Asleep since ' + fmt12(live.start) + '</p><p>' + fmtDur(Math.max(0, now - live.start)) + ' so far. If he’s still asleep at ' + fmt12(pl.capAt) + ', wake him gently so ' + (live.n >= 2 ? 'bedtime' : 'his second nap') + ' still works.</p>';
+    h += '<div class="row"><button class="btn btn-primary" data-act="napend" data-id="' + esc(live.id) + '">He woke up now</button></div>';
+  } else if (!c.wakeKnown && now < 720){
+    h += '<p class="nt">When did he wake up?</p><p>Add it above so today’s nap times fit him. Until then the plan uses his usual ' + fmt12(toMin(c.s.wakeTime)) + '.</p>';
+  } else if (up){
+    var inMin = up.start - now;
+    h += '<p class="nt">Nap ' + up.n + ' at about ' + fmt12(up.start) + '</p>';
+    if (c.daycare) h += '<p>He’s at daycare. The best fit for tonight is a nap around ' + fmt12(up.start) + ' that’s over by ' + fmt12(up.end) + '. Add their times after pickup.</p>';
+    else {
+      h += '<p>' + (inMin > 0 ? 'That’s in ' + fmtDur(inMin) + '. ' : 'Now is a good time. ') + 'Start the nap routine about 10 minutes before, and let him sleep about ' + fmtDur(up.end - up.start) + ', until ' + fmt12(up.end) + '.</p>';
+      h += '<div class="row"><button class="btn btn-primary" data-act="napstart">He fell asleep now</button></div>';
+    }
+  } else {
+    var adv = eveningAdvice(c);
+    h += '<p class="nt">Tonight: in the crib by ' + fmt12(c.crib) + '</p><p>' + esc(adv ? adv.text : 'Add today’s naps to tune tonight.') + '</p>';
+  }
+  return h + '</section>';
+}
+function hourLabel(m){ var h = Math.floor(m / 60) % 24, ap = h >= 12 ? 'p' : 'a'; h = h % 12; if (h === 0) h = 12; return h + ap; }
+function stripSVG(c){
+  var W = 360, H = 70, L = 10, R = 10, y = 28, bh = 16;
+  var first = c.plan.slots.length ? c.plan.slots[0].start : c.wake;
+  var start = Math.min(c.wake, first) - 20, end = c.crib + 20;
+  var x = function(m){ return L + (m - start) / (end - start) * (W - L - R); };
+  var g = '<svg class="strip" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Day from waking to the crib, with naps and feeds">';
+  g += '<line class="base" x1="' + x(c.wake).toFixed(1) + '" x2="' + x(c.crib).toFixed(1) + '" y1="' + (y + bh / 2) + '" y2="' + (y + bh / 2) + '"/>';
+  g += '<rect class="nightb" x="' + x(c.rt.start).toFixed(1) + '" y="' + y + '" width="' + Math.max(3, x(c.crib) - x(c.rt.start)).toFixed(1) + '" height="' + bh + '" rx="4"/>';
+  c.plan.slots.forEach(function(sl){
+    g += '<rect class="' + (sl.planned ? 'napplan' : 'nap') + '" x="' + x(sl.start).toFixed(1) + '" y="' + y + '" width="' + Math.max(3, x(sl.end) - x(sl.start)).toFixed(1) + '" height="' + bh + '" rx="4"/>';
+    if (sl.live && c.plan.capAt > sl.end) g += '<rect class="napplan" x="' + x(sl.end).toFixed(1) + '" y="' + y + '" width="' + (x(c.plan.capAt) - x(sl.end)).toFixed(1) + '" height="' + bh + '" rx="4"/>';
+  });
+  c.day.feeds.forEach(function(f){
+    var t = toMin(f.t); if (t == null || t < start || t > end) return;
+    var cx = x(t);
+    g += f.type === 'solids' ? '<rect class="meal" x="' + (cx - 4).toFixed(1) + '" y="' + (y - 14) + '" width="8" height="8" rx="1.5"/>' : '<circle class="milk" cx="' + cx.toFixed(1) + '" cy="' + (y - 10) + '" r="4"/>';
+  });
+  if (c.isToday && c.now != null && c.now > start && c.now < end) g += '<line class="now" x1="' + x(c.now).toFixed(1) + '" x2="' + x(c.now).toFixed(1) + '" y1="' + (y - 20) + '" y2="' + (y + bh + 6) + '"/>';
+  for (var hh = Math.ceil(start / 120) * 2; hh * 60 <= end; hh += 2) g += '<text class="ax" x="' + x(hh * 60).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + hourLabel(hh * 60) + '</text>';
+  return g + '</svg>';
+}
+function feedTitle(f){
+  var t = FEEDTYPE[f.type];
+  if (f.type === 'bottle' && f.amt) return t + ', ' + f.amt + ' oz';
+  if (f.type === 'nurse' && f.amt) return t + ', ' + f.amt + ' min';
+  if (f.type === 'solids' && f.size) return t + ', ' + SOLIDSIZE[f.size].toLowerCase();
+  return t;
+}
+function dayRows(c){
+  var rows = [];
+  rows.push({ t:c.wake, k:'wake', title:'Up for the day', sub:c.wakeKnown ? '' : 'His usual time. Add today’s above.', actual:c.wakeKnown });
+  c.plan.slots.forEach(function(sl){
+    if (sl.actual){
+      var n = c.naps.filter(function(x){ return x.id === sl.id; })[0] || {};
+      var bits = [fmtDur(sl.end - sl.start)];
+      if (n.where) bits.push(NAPWHERE[n.where]);
+      if (n.how) bits.push(NAPHOW[n.how]);
+      rows.push({ t:sl.start, k:'nap', title:'Nap ' + sl.n + ', ' + fmt12(sl.start) + ' to ' + fmt12(sl.end), sub:bits.join('. ') + '.', actual:true, edit:'nap', id:sl.id });
+    } else if (sl.live){
+      rows.push({ t:sl.start, k:'nap', title:'Nap ' + sl.n + ', asleep since ' + fmt12(sl.start), sub:'Wake him by about ' + fmt12(c.plan.capAt) + ' if he’s still asleep.', actual:true, edit:'nap', id:sl.id });
+    } else {
+      rows.push({ t:sl.start, k:'nap', title:'Nap ' + sl.n + ' about ' + fmt12(sl.start), sub:'Suggested. About ' + fmtDur(sl.end - sl.start) + ', up by ' + fmt12(sl.end) + '.', planned:true });
+    }
+  });
+  if (c.plan.noRoom) rows.push({ t:c.plan.slots[0].end + 1, k:'nap', title:'No room for a second nap', sub:'Keep the afternoon calm. A short catnap is fine if he’s falling apart.', planned:true });
+  c.day.feeds.forEach(function(f){ rows.push({ t:toMin(f.t), k:f.type === 'solids' ? 'meal' : 'milk', title:feedTitle(f), sub:'', actual:true, edit:'feed', id:f.id }); });
+  c.feeds.list.forEach(function(x){ if (!x.covered && !x.fixed) rows.push({ t:x.t, k:x.cat, title:x.label, sub:'Suggested', planned:true }); });
+  rows.push({ t:c.rt.start, k:'routine', title:'Routine: bedtime feed, lights on', sub:'Then teeth, books, prayers.', planned:true });
+  rows.push({ t:c.crib, k:'crib', title:'In the crib', sub:c.stepName, planned:true });
+  var order = { wake:0, milk:1, meal:2, nap:3, routine:4, crib:5 };
+  rows.sort(function(a, b){ return (a.t - b.t) || (order[a.k] - order[b.k]); });
+  return rows;
+}
+function dayHTML(){
+  if (!hasPlan()) return welcomeHTML();
+  var today = todayKey(), k = dayView || today;
+  var c = dayContext(k);
+  var h = '<div class="dayhead"><button class="btn btn-quiet sm" data-act="dayprev" aria-label="Previous day">‹</button><div><h1>' + (c.isToday ? 'Today' : esc(fmtDay(k))) + '</h1><p class="meta">' + (c.isToday ? esc(fmtDay(k)) + '. ' : '') + 'Crib tonight: ' + fmt12(c.crib) + '</p></div><button class="btn btn-quiet sm" data-act="daynext" aria-label="Next day"' + (k >= today ? ' disabled' : '') + '>›</button></div>';
+  h += '<div class="dayopts"><span>Daycare day?</span><div class="toggle" role="group" aria-label="Daycare day"><button data-act="daycare" data-v="1" aria-pressed="' + (c.daycare ? 'true' : 'false') + '">Yes</button><button data-act="daycare" data-v="0" aria-pressed="' + (c.daycare ? 'false' : 'true') + '">No</button></div></div>';
+  h += '<label class="wakefield"><strong>He woke up at</strong><input type="time" data-wake="' + addDays(k, -1) + '" value="' + esc(c.wakeKnown ? fromMin(c.wake) : '') + '"></label>';
+  h += nextUpHTML(c);
+  h += stripSVG(c);
+  h += '<div class="legend"><span><i style="background:var(--lamp)"></i>Nap</span><span><i style="background:none;border:1.5px dashed var(--lamp-ink)"></i>Suggested nap</span><span><i style="background:var(--paused);border-radius:50%"></i>Milk</span><span><i style="background:var(--good)"></i>Solids</span></div>';
+  h += '<div class="addrow"><button class="btn btn-quiet" data-act="addnap" data-k="' + k + '">Add a nap</button><button class="btn btn-quiet" data-act="addfeed" data-k="' + k + '">Add a feed</button></div>';
+  if (c.isToday) h += '<div class="quick"><button class="btn btn-quiet" data-act="milknow">Milk now</button><button class="btn btn-quiet" data-act="mealnow">Solids now</button></div>';
+  h += '<ol class="itin">' + dayRows(c).map(function(r){
+    return '<li class="k-' + r.k + (r.actual ? ' actual' : ' planned') + '"><span class="it">' + esc(fmt12(r.t)) + '</span><span class="ib" aria-hidden="true"></span><span class="id"><strong>' + esc(r.title) + '</strong>' + (r.sub ? '<small>' + esc(r.sub) + '</small>' : '') + '</span>' + (r.edit ? '<button class="ie" data-act="edit' + r.edit + '" data-k="' + k + '" data-id="' + esc(r.id) + '">Edit</button>' : '<span></span>') + '</li>';
+  }).join('') + '</ol>';
+  var adv = eveningAdvice(c), notes = feedNotes(c);
+  h += '<section class="block"><h2>How today sets up tonight</h2>';
+  if (adv) h += '<p>' + esc(adv.text) + '</p>';
+  h += '<p class="small">Target from the last nap to the crib: ' + fmtDur(c.tgt.lo) + ' to ' + fmtDur(c.tgt.hi) + (c.tgt.personal ? ', tuned to his logged nights.' : ', typical for his age while bedtime is ' + (c.late ? 'late' : 'near the goal') + '.') + '</p>';
+  if (notes.length) h += '<ul class="nudges">' + notes.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+  return h + '</section>';
+}
+function daySummaryHTML(k){
+  var c = dayContext(k), h = '<section class="nap"><h3 style="margin-top:0">Today’s naps</h3>';
+  var acts = c.plan.slots.filter(function(sl){ return sl.actual || sl.live; });
+  if (acts.length){
+    var total = acts.filter(function(sl){ return sl.actual; }).reduce(function(a, sl){ return a + (sl.end - sl.start); }, 0);
+    h += '<p>' + acts.map(function(sl){ return sl.live ? 'asleep since ' + fmt12(sl.start) : fmt12(sl.start) + ' to ' + fmt12(sl.end); }).join(', then ') + (total ? '. ' + fmtDur(total) + ' in all.' : '.') + '</p>';
+  } else {
+    var sug = c.plan.slots.filter(function(sl){ return sl.planned; });
+    h += '<p class="small">None logged yet.' + (sug.length ? ' Suggested for tonight’s bedtime: ' + sug.map(function(sl){ return 'nap ' + sl.n + ' about ' + fmt12(sl.start); }).join(', ') + '.' : '') + '</p>';
+  }
+  var adv = eveningAdvice(c);
+  if (adv) h += '<p class="small">' + esc(adv.text) + '</p>';
+  return h + '<p style="margin:4px 0 0"><a href="#day">Open the Day plan</a></p></section>';
+}
+function lastMilkType(){
+  var keys = Object.keys(store.days).sort().reverse();
+  for (var i = 0; i < keys.length; i++){ var f = store.days[keys[i]].feeds.filter(function(x){ return x.type !== 'solids'; }); if (f.length) return f[f.length - 1].type; }
+  return 'bottle';
+}
+function openNap(k, id){
+  var d = store.days[k] || { naps:[] }, n = id ? d.naps.filter(function(x){ return x.id === id; })[0] : null;
+  var nowStr = fromMin(minutesNow());
+  var v = n || { start:k === todayKey() ? nowStr : '', end:'', where:isDaycare(k) ? 'daycare' : 'crib', how:'' };
+  var h = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Nap"><div class="sheet-in"><form id="napForm" data-k="' + k + '" data-id="' + esc(id || '') + '" novalidate>';
+  h += '<div class="sheet-head"><div><p class="meta">' + esc(fmtDay(k)) + '</p><h2>' + (n ? 'Edit nap' : 'Add a nap') + '</h2></div><button type="button" class="btn btn-quiet" data-act="close">Close</button></div>';
+  h += '<div class="two"><label class="field"><span>Fell asleep</span><input type="time" name="start" value="' + esc(v.start || '') + '"></label><label class="field"><span>Woke up<span class="hint">Empty if still asleep.</span></span><input type="time" name="end" value="' + esc(v.end || '') + '"></label></div>';
+  h += '<fieldset><legend>Where</legend><div class="chips">' + Object.keys(NAPWHERE).map(function(x){ return chip('where', x, NAPWHERE[x], v.where === x); }).join('') + '</div></fieldset>';
+  h += '<fieldset><legend>How he fell asleep<span class="hint">Optional. Skip it for daycare naps.</span></legend><div class="chips">' + Object.keys(NAPHOW).map(function(x){ return chip('how', x, NAPHOW[x], v.how === x); }).join('') + '</div></fieldset>';
+  h += '<p class="err" id="napErr" role="alert"></p><div class="sheet-actions"><button type="submit" class="btn btn-primary">Save nap</button>' + (n ? '<button type="button" class="btn btn-danger" data-act="delitem" data-k="' + k + '" data-id="' + esc(id) + '">Delete this nap</button>' : '') + '</div></form></div></div>';
+  sheetOpen = 'nap'; openSheet(h);
+}
+function submitNap(form){
+  var k = form.getAttribute('data-k'), id = form.getAttribute('data-id') || newId('n'), fd = new FormData(form);
+  var st = String(fd.get('start') || ''), en = String(fd.get('end') || '');
+  if (toMin(st) == null){ $('#napErr').textContent = 'Add when he fell asleep.'; return; }
+  if (toMin(en) != null && toMin(en) <= toMin(st)){ $('#napErr').textContent = 'The wake time has to be after he fell asleep.'; return; }
+  closeSheet();
+  saveItem(k, id, { kind:'nap', start:st, end:toMin(en) != null ? en : null, where:fd.get('where') || null, how:fd.get('how') || null });
+  toast('Nap saved.');
+}
+function openFeed(k, id){
+  var d = store.days[k] || { feeds:[] }, f = id ? d.feeds.filter(function(x){ return x.id === id; })[0] : null;
+  var v = f || { t:fromMin(minutesNow()), type:lastMilkType(), amt:null, size:null };
+  var h = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Feed"><div class="sheet-in"><form id="feedForm" data-k="' + k + '" data-id="' + esc(id || '') + '" novalidate>';
+  h += '<div class="sheet-head"><div><p class="meta">' + esc(fmtDay(k)) + '</p><h2>' + (f ? 'Edit feed' : 'Add a feed') + '</h2></div><button type="button" class="btn btn-quiet" data-act="close">Close</button></div>';
+  h += '<label class="field"><span>Time</span><input type="time" name="t" value="' + esc(v.t || '') + '"></label>';
+  h += '<fieldset><legend>Type</legend><div class="chips">' + Object.keys(FEEDTYPE).map(function(x){ return chip('type', x, FEEDTYPE[x], v.type === x); }).join('') + '</div></fieldset>';
+  h += '<label class="field"><span>Amount<span class="hint">Ounces for a bottle, minutes for nursing. Optional.</span></span><input type="number" inputmode="decimal" step="0.5" min="0" max="90" name="amt" value="' + (v.amt != null ? v.amt : '') + '"></label>';
+  h += '<fieldset><legend>How much solids<span class="hint">Only for solids.</span></legend><div class="chips">' + Object.keys(SOLIDSIZE).map(function(x){ return chip('size', x, SOLIDSIZE[x], v.size === x); }).join('') + '</div></fieldset>';
+  h += '<p class="err" id="feedErr" role="alert"></p><div class="sheet-actions"><button type="submit" class="btn btn-primary">Save feed</button>' + (f ? '<button type="button" class="btn btn-danger" data-act="delitem" data-k="' + k + '" data-id="' + esc(id) + '">Delete this feed</button>' : '') + '</div></form></div></div>';
+  sheetOpen = 'feed'; openSheet(h);
+}
+function submitFeed(form){
+  var k = form.getAttribute('data-k'), id = form.getAttribute('data-id') || newId('f'), fd = new FormData(form);
+  var t = String(fd.get('t') || ''), type = fd.get('type'), amt = parseFloat(fd.get('amt'));
+  if (toMin(t) == null){ $('#feedErr').textContent = 'Add the time.'; return; }
+  if (!FEEDTYPE[type]){ $('#feedErr').textContent = 'Pick bottle, nursed, or solids.'; return; }
+  closeSheet();
+  saveItem(k, id, { kind:'feed', t:t, type:type, amt:(type !== 'solids' && isFinite(amt) && amt > 0) ? amt : null, size:type === 'solids' ? (fd.get('size') || null) : null });
+  toast('Feed saved.');
+}
+function quickNap(kind, id){
+  var k = todayKey(), now = fromMin(minutesNow());
+  if (kind === 'start') saveItem(k, newId('n'), { kind:'nap', start:now, end:null, where:isDaycare(k) ? 'daycare' : 'crib', how:null });
+  else {
+    var n = (store.days[k] || { naps:[] }).naps.filter(function(x){ return x.id === id; })[0];
+    if (!n) return;
+    if (toMin(now) <= toMin(n.start)){ toast('That nap just started. Edit it if the times are off.'); return; }
+    saveItem(k, id, { kind:'nap', start:n.start, end:now, where:n.where, how:n.how });
+  }
+  toast(kind === 'start' ? 'Nap started. Tap “He woke up now” when he wakes.' : 'Nap saved.');
+}
+function quickFeed(type){
+  var k = todayKey();
+  saveItem(k, newId('f'), { kind:'feed', t:fromMin(minutesNow()), type:type, amt:null, size:null });
+  toast(type === 'solids' ? 'Solids logged. Tap Edit to add how much.' : 'Milk logged. Tap Edit to add the amount.');
+}
+
+/* Sync sheet */
+function openSync(){
+  var g = gh || { owner:guessOwner(), repo:'fade-to-sleep-data', token:'' };
+  var h = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Sync between phones"><div class="sheet-in"><form id="syncForm" novalidate autocomplete="off">';
+  h += '<div class="sheet-head"><h2>Sync between phones</h2><button type="button" class="btn btn-quiet" data-act="close">Close</button></div>';
+  h += '<p>Both phones read and save one log file in your private GitHub repo. Use the same token on each phone.</p>';
+  h += '<div class="status-box" id="syncStatus"><p>' + syncDetail() + '</p></div>';
+  h += '<label class="field"><span>GitHub username</span><input type="text" name="owner" value="' + esc(g.owner) + '" autocapitalize="none" autocorrect="off" spellcheck="false"></label>';
+  h += '<label class="field"><span>Private data repo<span class="hint">The repo that holds the log, not the one with the app.</span></span><input type="text" name="repo" value="' + esc(g.repo) + '" autocapitalize="none" autocorrect="off" spellcheck="false"></label>';
+  h += '<label class="field"><span>Token<span class="hint">Starts with github_pat_. It stays on this phone only.</span></span><input type="password" name="token" value="' + esc(g.token) + '" autocapitalize="none" autocorrect="off" spellcheck="false"></label>';
+  h += '<p class="err" id="syncErr" role="alert"></p>';
+  h += '<div class="sheet-actions"><button type="submit" class="btn btn-primary">' + (gh ? 'Save and sync' : 'Connect') + '</button>';
+  if (gh) h += '<button type="button" class="btn btn-quiet" data-act="syncnow">Sync now</button><button type="button" class="btn btn-danger" data-act="disconnect">Disconnect this phone</button>';
+  h += '</div></form>';
+  h += '<section class="block"><h2>Need a token?</h2><p class="small">This link opens GitHub with the name and the Contents “Read and write” permission filled in. Under Repository access pick “Only select repositories,” choose your data repo, then tap Generate token and copy it.</p>';
+  h += '<a class="btn btn-quiet btn-wide" style="display:block;text-decoration:none" href="' + TOKEN_LINK + '" target="_blank" rel="noopener">Make a token on GitHub</a></section>';
+  h += '</div></div>';
+  sheetOpen = 'sync';
+  openSheet(h);
+}
+function connectSync(form){
+  var fd = new FormData(form);
+  var owner = String(fd.get('owner') || '').trim(), repo = String(fd.get('repo') || '').trim(), token = String(fd.get('token') || '').trim();
+  var err = $('#syncErr');
+  if (!/^[A-Za-z0-9-]+$/.test(owner)){ err.textContent = 'Enter your GitHub username.'; return; }
+  if (!/^[A-Za-z0-9._-]+$/.test(repo)){ err.textContent = 'Enter the data repo name, like fade-to-sleep-data.'; return; }
+  if (token.length < 20){ err.textContent = 'Paste the whole token.'; return; }
+  err.textContent = '';
+  gh = { owner:owner, repo:repo, token:token }; saveGh();
+  var st = $('#syncStatus'); if (st) st.innerHTML = '<p>Connecting…</p>';
+  (syncing ? wait(2500) : Promise.resolve()).then(runSync).then(function(){
+    if (syncState.state === 'ok'){ closeSheet(); toast('Connected. This phone now syncs.'); }
+    else err.textContent = 'Not connected yet. See the message above.';
+  });
+}
+function disconnectSync(){
+  gh = null; saveGh(); clearTimeout(syncTimer);
+  syncState = { state:'off', at:0, repoEmpty:false };
+  closeSheet(); toast('This phone no longer syncs. Its log stays here.');
+}
+
+/* Night overlay */
+function openNight(){
+  var nk = nightKey(), s = normalizeSettings(store.settings || {});
+  var pl = { step:0, fadeDone:false, crib:baseCrib(s) };
+  if (s.startDate && nk >= s.startDate){ var P = runPlan(store.settings, store.events, store.nights, nk, store.days); pl = P.timeline[P.timeline.length - 1].planned; }
+  var stp = pl.fadeDone ? DONE_STEP : STEPS[pl.step];
+  var e = store.nights[nk] || {};
+  var now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), wake = toMin(s.wakeTime);
+  var early = nm >= 240 && nm < wake;
+  var h = '<div class="night" role="dialog" aria-modal="true" aria-label="Night waking guide"><div class="night-in">';
+  h += '<div class="night-top"><span class="nclock" id="nclock"></span><button class="nbtn" data-act="close">Close</button></div>';
+  if (early) h += '<p class="nlead">It’s early. Treat it like night until ' + esc(fmt12(wake)) + ', then a big good morning: lights on, curtains open, happy voice.</p>';
+  h += '<ol class="nsteps">';
+  h += '<li><strong>Wait first.</strong> Give him a few minutes. Lots of wakings end on their own.<div class="nrow"><button class="nbtn" data-act="timer" data-sec="180">Wait 3 min</button><button class="nbtn" data-act="timer" data-sec="300">Wait 5 min</button><span id="ntimer" class="ntimer" aria-live="polite"></span></div></li>';
+  h += '<li><strong>Quick check.</strong> Safe? Standing and stuck? Dirty diaper? Hot, sick, or tugging an ear? If he’s sick, comfort him however he needs and mark tonight as paused.</li>';
+  h += '<li><strong>Then the same as bedtime.</strong> ' + esc(stp.night) + '</li>';
+  h += '<li><strong>Feeds.</strong> ' + esc(FEEDPLAN[s.feedPlan].text) + '</li>';
+  h += '<li><strong>Dark and boring.</strong> No lights, no phone screen near his face, very few words.</li>';
+  h += '</ol>';
+  if (!readOnly && s.startDate && nk >= s.startDate){
+    h += '<div class="ncount">';
+    h += '<div class="nc"><span>Wakings tonight</span><div class="nstep"><button class="nbtn" data-act="nadd" data-f="wakings" data-d="-1" aria-label="One fewer waking">−</button><output id="nc-wakings">' + (e.wakings || 0) + '</output><button class="nbtn" data-act="nadd" data-f="wakings" data-d="1" aria-label="One more waking">+</button></div></div>';
+    h += '<div class="nc"><span>Feeds tonight</span><div class="nstep"><button class="nbtn" data-act="nadd" data-f="feeds" data-d="-1" aria-label="One fewer feed">−</button><output id="nc-feeds">' + (e.feeds || 0) + '</output><button class="nbtn" data-act="nadd" data-f="feeds" data-d="1" aria-label="One more feed">+</button></div></div>';
+    h += '<p class="small">Counts go into the log for the night of ' + esc(fmtDay(nk)) + '.</p></div>';
+  }
+  h += '</div></div>';
+  sheetOpen = 'night';
+  openSheet(h);
+  var tickClock = function(){ var c = $('#nclock'); if (!c){ clearInterval(nightClock); return; } var d = new Date(); c.textContent = fmt12(d.getHours() * 60 + d.getMinutes()); };
+  tickClock(); nightClock = setInterval(tickClock, 15000);
+}
+function startTimer(sec){
+  clearInterval(nightTimer);
+  var end = Date.now() + sec * 1000;
+  var tick = function(){
+    var el = $('#ntimer'); if (!el){ clearInterval(nightTimer); return; }
+    var left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    if (left <= 0){ el.textContent = 'Time’s up. Still crying? Go in and use tonight’s step.'; clearInterval(nightTimer); return; }
+    el.textContent = Math.floor(left / 60) + ':' + pad(left % 60);
+  };
+  tick(); nightTimer = setInterval(tick, 1000);
+}
+function nightAdd(field, d){
+  var nk = nightKey();
+  var cur = store.nights[nk] || {};
+  var v = Math.max(0, (cur[field] || 0) + d);
+  var out = $('#nc-' + field); if (out) out.textContent = v;
+  var f = {}; f[field] = v;
+  setNight(nk, f);
+}
+
+/* ===== Events ===== */
+function toast(msg){
+  var t = $('#toast'); t.textContent = msg; t.hidden = false; t.classList.toggle('dim', sheetOpen === 'night');
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.hidden = true; }, 3200);
+}
+function addEvent(kind){
+  if (readOnly || !hasPlan()) return;
+  var s = normalizeSettings(store.settings), today = todayKey();
+  var date = today < s.startDate ? s.startDate : today;
+  var msg = { next:'Moved to the next step, starting tonight.', back:'Back one step, starting tonight.', earlier:'Bedtime is 15 minutes earlier, starting tonight.', later:'Bedtime is 15 minutes later, starting tonight.' }[kind];
+  writePlan(store.settings, store.events.concat([{ date:date, kind:kind, ts:Date.now() }])).then(function(){ toast(msg); });
+}
+function undoEvent(){
+  var ev = store.events.slice(); if (!ev.length) return;
+  var idx = 0; ev.forEach(function(e, i){ if ((e.ts || 0) >= (ev[idx].ts || 0)) idx = i; });
+  ev.splice(idx, 1);
+  writePlan(store.settings, ev).then(function(){ toast('Undid the last change.'); });
+}
+
+document.addEventListener('click', function(ev){
+  var stp = ev.target.closest('[data-stp]');
+  if (stp){
+    var name = stp.getAttribute('data-stp'), form = stp.closest('form');
+    var inp = form.querySelector('input[name="' + name + '"]');
+    var v = Math.max(0, Math.min(20, (parseInt(inp.value, 10) || 0) + parseInt(stp.getAttribute('data-d'), 10)));
+    inp.value = v; $('#o-' + name).textContent = v; return;
+  }
+  var b = ev.target.closest('[data-act]'); if (!b || b.disabled) return;
+  var act = b.getAttribute('data-act');
+  if (act === 'log') openLog(b.getAttribute('data-k'));
+  else if (act === 'night') openNight();
+  else if (act === 'close') closeSheet();
+  else if (act === 'settings') openSettings();
+  else if (act === 'del'){ var k = b.getAttribute('data-k'); closeSheet(); removeNight(k).then(function(){ toast('Night deleted.'); }); }
+  else if (act === 'timer') startTimer(parseInt(b.getAttribute('data-sec'), 10));
+  else if (act === 'nadd') nightAdd(b.getAttribute('data-f'), parseInt(b.getAttribute('data-d'), 10));
+  else if (act === 'chart'){ chartKind = b.getAttribute('data-kind'); renderAll(true); }
+  else if (act === 'ev') addEvent(b.getAttribute('data-kind'));
+  else if (act === 'undo') undoEvent();
+  else if (act === 'export') doExport();
+  else if (act === 'import') doImport();
+  else if (act === 'sync') openSync();
+  else if (act === 'dayprev'){ dayView = addDays(dayView || todayKey(), -1); renderAll(true); }
+  else if (act === 'daynext'){ var nk2 = addDays(dayView || todayKey(), 1); dayView = nk2 >= todayKey() ? null : nk2; renderAll(true); }
+  else if (act === 'daycare') setDaycare(dayView || todayKey(), b.getAttribute('data-v') === '1');
+  else if (act === 'addnap') openNap(b.getAttribute('data-k'), null);
+  else if (act === 'addfeed') openFeed(b.getAttribute('data-k'), null);
+  else if (act === 'editnap') openNap(b.getAttribute('data-k'), b.getAttribute('data-id'));
+  else if (act === 'editfeed') openFeed(b.getAttribute('data-k'), b.getAttribute('data-id'));
+  else if (act === 'delitem'){ var dk2 = b.getAttribute('data-k'), di = b.getAttribute('data-id'); closeSheet(); deleteItem(dk2, di); toast('Deleted.'); }
+  else if (act === 'napstart') quickNap('start');
+  else if (act === 'napend') quickNap('end', b.getAttribute('data-id'));
+  else if (act === 'milknow') quickFeed(lastMilkType());
+  else if (act === 'mealnow') quickFeed('solids');
+  else if (act === 'syncnow') runSync();
+  else if (act === 'disconnect') disconnectSync();
+});
+document.addEventListener('submit', function(ev){
+  var f = ev.target; ev.preventDefault();
+  if (f.id === 'logForm') submitLog(f);
+  else if (f.id === 'setForm') submitSettings(f);
+  else if (f.id === 'syncForm') connectSync(f);
+  else if (f.id === 'napForm') submitNap(f);
+  else if (f.id === 'feedForm') submitFeed(f);
+});
+document.addEventListener('change', function(ev){
+  var t = ev.target;
+  if (t.matches && t.matches('input[data-wake]')){
+    var wk = t.getAttribute('data-wake'), wv = t.value;
+    t.blur();
+    setNight(wk, { wake:toMin(wv) != null ? wv : null });
+    return;
+  }
+  if (t.matches && t.matches('input[data-nap]')){
+    var k = t.getAttribute('data-nap'), v = t.value;
+    t.blur();
+    setNight(k, { napEnd:toMin(v) != null ? v : null });
+  }
+});
+document.addEventListener('focusout', function(){ if (pendingRender) setTimeout(function(){ if (pendingRender) renderAll(); }, 60); });
+document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && sheetOpen) closeSheet(); });
+document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible'){ if (!sheetOpen) renderAll(); if (gh) runSync(); } });
+window.addEventListener('online', function(){ if (gh) runSync(); });
+window.addEventListener('hashchange', function(){ currentTab = tabFromHash(); if (sheetOpen) closeSheet(); else renderAll(true); window.scrollTo(0, 0); });
+
+init();
+})();
+</script>
+</body>
+</html>
