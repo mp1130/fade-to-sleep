@@ -193,6 +193,11 @@ legend .hint{display:block;font-weight:400;font-size:14px;color:var(--muted)}
 .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:6px 0 16px}
 .sheet-head h2{margin:0}
 .sheet-actions{display:grid;gap:10px;margin-top:8px}
+.logsec{font-family:var(--serif);font-size:21px;margin:22px 0 4px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--muted) 30%,transparent)}
+.logsec:first-of-type{border-top:0;padding-top:0;margin-top:6px}
+.logsec-note{font-size:14px;color:var(--muted);margin:0 0 14px}
+.bathrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 2px}
+.bathrow .lbl{font-size:15px;color:var(--muted)}
 
 /* Night overlay: dim warm red to protect night vision */
 .night{position:fixed;inset:0;z-index:40;background:#100B0B;color:#D9735C;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 12px) 0 calc(env(safe-area-inset-bottom,0px) + 30px);font-size:19px;color-scheme:dark}
@@ -355,7 +360,7 @@ function fromMin(m){ m=((Math.round(m)%1440)+1440)%1440; return pad(Math.floor(m
 
 var STEPS = [
  { id:'rock', short:'Rock to sleep', title:'Feed first, rock to sleep',
-   bed:['Feed at the start of the routine with the lights on. Keep him awake the whole feed: talk to him, burp him, switch sides.',
+   bed:['Feed early in the routine (right after bath on bath nights) with the lights on. Keep him awake the whole feed: talk to him, burp him, switch sides.',
         'Brush his teeth, then diaper and PJs, books, and prayers in the dim room.',
         'Rock or hold him until he’s asleep, then lay him in the crib.'],
    fuss:'Rock as long as he needs. The only change for now: milk is no longer the last thing before sleep.',
@@ -406,7 +411,7 @@ var DONE_STEP = { title:'He falls asleep on his own',
   bed:['Same routine and goodnight line. Lay him down awake and walk out.','Keep everything the same every night. That’s what keeps it working.'],
   fuss:'Short doorway checks only if he truly cries.',
   night:'Wait a few minutes. A quick doorway check only if he’s still crying.' };
-var DEFAULTS = { startDate:null, wakeTime:'06:30', routineStart:'20:15', feedMin:15, teethMin:5, booksMin:10, prayersMin:5, targetCrib:'19:00', nightsPerStep:3, unlockAfter:'still', feedPlan:'keep1' };
+var DEFAULTS = { startDate:null, wakeTime:'06:30', routineStart:'20:15', feedMin:15, teethMin:5, booksMin:10, prayersMin:5, targetCrib:'19:00', nightsPerStep:3, unlockAfter:'still', feedPlan:'keep1', bathPlan:'some', bathMin:15 };
 var UNLOCK_STILL = 3;
 
 function normalizeSettings(raw){
@@ -417,6 +422,8 @@ function normalizeSettings(raw){
   s.booksMin = int(s.booksMin, 0, 45, DEFAULTS.booksMin);
   s.prayersMin = int(s.prayersMin, 0, 30, DEFAULTS.prayersMin);
   s.nightsPerStep = int(s.nightsPerStep, 2, 5, DEFAULTS.nightsPerStep);
+  s.bathMin = int(s.bathMin, 5, 45, DEFAULTS.bathMin);
+  if (['every','some','none'].indexOf(s.bathPlan) < 0) s.bathPlan = DEFAULTS.bathPlan;
   if (toMin(s.wakeTime) == null) s.wakeTime = DEFAULTS.wakeTime;
   if (toMin(s.routineStart) == null) s.routineStart = DEFAULTS.routineStart;
   if (toMin(s.targetCrib) == null) s.targetCrib = DEFAULTS.targetCrib;
@@ -427,7 +434,7 @@ function normalizeSettings(raw){
 }
 function routineLen(s){ return s.feedMin + s.teethMin + s.booksMin + s.prayersMin; }
 function baseCrib(s){ return toMin(s.routineStart) + routineLen(s); }
-function routineTimes(s, crib){ var start = crib - routineLen(s); return { start:start, teeth:start + s.feedMin, books:start + s.feedMin + s.teethMin, prayers:start + s.feedMin + s.teethMin + s.booksMin, crib:crib }; }
+function routineTimes(s, crib, bath){ var start = crib - routineLen(s), bt = bath ? start - s.bathMin : null; return { bath:bt, first:bath ? bt : start, start:start, teeth:start + s.feedMin, books:start + s.feedMin + s.teethMin, prayers:start + s.feedMin + s.teethMin + s.booksMin, crib:crib }; }
 function isComplete(e){ return !!e && typeof e.latency === 'number' && !!e.help && !!e.cry; }
 
 function rateNight(e, dm, late){
@@ -679,7 +686,13 @@ var NIGHTUSE = { step:'Yes', mostly:'Mostly', old:'Fed or rocked back' };
 var PAUSE = { sick:'Sick', shots:'Shots', travel:'Travel', other:'Other' };
 var WHO = { dad:'Dad', mom:'Mom', both:'Both' };
 var RATING = { good:'Good', ok:'Okay', rough:'Rough', paused:'Paused' };
-var LATS = [5,10,15,20,30,45,60];
+var LATS = [0,5,10,15,20,30,45,60];
+var WHERE = { arms:'In our arms', crib:'In the crib' };
+var BATH = { yes:'Yes', no:'No' };
+var BATHPLAN = { every:'Every night', some:'Some nights', none:'No bath' };
+var NIGHTDID = { own:'Went back to sleep on his own', step:'Tonight’s step', rock:'Rocked or held', feed:'Fed' };
+var NIGHTDID_SUM = { own:'resettled on his own', step:'tonight’s step', rock:'rocked or held', feed:'fed' };
+var NIGHTCRY_SUM = { none:'no crying', fuss:'fussed under 5 min', some:'cried 5 to 15 min', lots:'cried over 15 min' };
 var NAPWHERE = { daycare:'Daycare', crib:'Crib at home', go:'Car or stroller', held:'Held' };
 var NAPHOW = { own:'On his own', help:'With help', fed:'Fed to sleep' };
 var FEEDTYPE = { bottle:'Bottle', nurse:'Nursed', solids:'Solids' };
@@ -712,7 +725,7 @@ var TIPS = [
 /* ===== State ===== */
 var LS_DOC = 'fts-doc-v2', LS_GH = 'fts-github-v1', LS_OLD = 'fade-to-sleep-v1';
 var DATA_PATH = 'sleep-log.json', API = 'https://api.github.com';
-var NIGHT_FIELDS = ['who','crib','latency','help','cry','wakings','feeds','nightUse','wake','napEnd','pause','notes'];
+var NIGHT_FIELDS = ['who','bath','crib','latency','where','help','cry','wakings','feeds','nightCry','nightDid','nightUse','wake','napEnd','pause','notes'];
 var TOKEN_LINK = 'https://github.com/settings/personal-access-tokens/new?name=' + encodeURIComponent('Fade to Sleep sync') + '&description=' + encodeURIComponent('Lets the Fade to Sleep app read and save the sleep log') + '&expires_in=366&contents=write';
 var store = { settings:null, events:[], nights:{}, days:{} };
 var doc = null, gh = null, syncState = { state:'off', at:0, repoEmpty:false };
@@ -738,6 +751,10 @@ function sanitizeEntry(d, id){
   if (CRY[d.cry]) e.cry = d.cry;
   if (NIGHTUSE[d.nightUse]) e.nightUse = d.nightUse;
   if (WHO[d.who]) e.who = d.who;
+  if (BATH[d.bath]) e.bath = d.bath;
+  if (WHERE[d.where]) e.where = d.where;
+  if (CRY[d.nightCry]) e.nightCry = d.nightCry;
+  if (Array.isArray(d.nightDid)){ var nd = d.nightDid.filter(function(x){ return NIGHTDID[x]; }); if (nd.length) e.nightDid = nd; }
   ['crib','wake','napEnd'].forEach(function(f){ if (toMin(d[f]) != null) e[f] = d[f]; });
   e.wakings = Math.max(0, Math.min(20, parseInt(d.wakings, 10) || 0));
   e.feeds = Math.max(0, Math.min(10, parseInt(d.feeds, 10) || 0));
@@ -747,7 +764,7 @@ function sanitizeEntry(d, id){
 }
 function cleanSettings(raw){
   var s = normalizeSettings(raw);
-  return { startDate:s.startDate, wakeTime:s.wakeTime, routineStart:s.routineStart, feedMin:s.feedMin, teethMin:s.teethMin, booksMin:s.booksMin, prayersMin:s.prayersMin, targetCrib:s.targetCrib, nightsPerStep:s.nightsPerStep, unlockAfter:s.unlockAfter, feedPlan:s.feedPlan };
+  return { startDate:s.startDate, wakeTime:s.wakeTime, routineStart:s.routineStart, feedMin:s.feedMin, teethMin:s.teethMin, booksMin:s.booksMin, prayersMin:s.prayersMin, targetCrib:s.targetCrib, nightsPerStep:s.nightsPerStep, unlockAfter:s.unlockAfter, feedPlan:s.feedPlan, bathPlan:s.bathPlan, bathMin:s.bathMin };
 }
 function cleanEvents(list){
   return (Array.isArray(list) ? list : []).filter(function(ev){ return ev && validKey(ev.date) && ['next','back','earlier','later'].indexOf(ev.kind) >= 0; })
@@ -764,6 +781,10 @@ function cleanField(f, v){
     case 'help': return HELP[v] ? v : null;
     case 'cry': return CRY[v] ? v : null;
     case 'nightUse': return NIGHTUSE[v] ? v : null;
+    case 'bath': return BATH[v] ? v : null;
+    case 'where': return WHERE[v] ? v : null;
+    case 'nightCry': return CRY[v] ? v : null;
+    case 'nightDid': return Array.isArray(v) ? v.filter(function(x){ return NIGHTDID[x]; }) : null;
     case 'who': return WHO[v] ? v : null;
     case 'crib': case 'wake': case 'napEnd': return toMin(v) != null ? v : null;
     case 'wakings': return Math.max(0, Math.min(20, parseInt(v, 10) || 0));
@@ -776,7 +797,7 @@ function cleanField(f, v){
 function normField(f, v){
   v = cleanField(f, v);
   if (f === 'wakings' || f === 'feeds') return v ? v : null;
-  if (f === 'pause') return (v && v.length) ? v : null;
+  if (f === 'pause' || f === 'nightDid') return (v && v.length) ? v : null;
   if (f === 'notes') return v ? v : null;
   return v == null ? null : v;
 }
@@ -1140,9 +1161,15 @@ function welcomeHTML(){
   h += '</section>';
   return h;
 }
-function routineHTML(s, crib){
-  var t = routineTimes(s, crib);
-  var items = [['Feed', t.start]];
+function bathTonight(s, k){
+  var e = store.nights[k] || {};
+  if (e.bath === 'yes') return true;
+  if (e.bath === 'no') return false;
+  return s.bathPlan === 'every';
+}
+function routineHTML(s, crib, bath){
+  var t = routineTimes(s, crib, bath);
+  var items = bath ? [['Bath', t.bath], ['Feed', t.start]] : [['Feed', t.start]];
   if (s.teethMin > 0) items.push(['Teeth', t.teeth]);
   items.push(['Books', t.books], ['Prayers', t.prayers], ['Crib', t.crib]);
   var n = items.length;
@@ -1171,10 +1198,14 @@ function bedTicksHTML(P, crib){
 }
 function summaryLine(e){
   var bits = [];
-  if (typeof e.latency === 'number') bits.push('Asleep in ' + (e.latency >= 60 ? '60+ min' : e.latency + ' min'));
+  if (e.bath === 'yes') bits.push('Bath');
+  if (typeof e.latency === 'number') bits.push((e.latency === 0 ? 'Asleep right away' : 'Asleep in ' + (e.latency >= 60 ? '60+ min' : e.latency + ' min')) + (e.where === 'arms' ? ', in arms' : e.where === 'crib' ? ', in the crib' : ''));
   if (e.cry) bits.push(CRY_SUM[e.cry]);
   var w = e.wakings || 0, f = e.feeds || 0;
-  bits.push(w + ' waking' + (w === 1 ? '' : 's') + (f ? ', ' + f + ' feed' + (f === 1 ? '' : 's') : ''));
+  var nt = w + ' waking' + (w === 1 ? '' : 's') + (f ? ', ' + f + ' feed' + (f === 1 ? '' : 's') : '');
+  if (w && e.nightCry) nt += ', ' + NIGHTCRY_SUM[e.nightCry];
+  if (w && e.nightDid && e.nightDid.length) nt += ', ' + e.nightDid.map(function(x){ return NIGHTDID_SUM[x]; }).join(' and ');
+  bits.push(nt);
   return bits.join('. ') + '.';
 }
 function changesList(rec, P){
@@ -1289,7 +1320,9 @@ function tonightHTML(){
   h += '<p class="meta">' + (preview ? 'In the crib by' : 'Tonight, in the crib by') + '</p>';
   var tm = fmt12(pl.crib).split(' ');
   h += '<p class="when">' + esc(tm[0]) + '<small>' + esc(tm[1]) + '</small></p>';
-  h += routineHTML(s, pl.crib);
+  var bathOn = bathTonight(s, viewK);
+  h += routineHTML(s, pl.crib, bathOn);
+  if (s.bathPlan !== 'none' && !readOnly) h += '<div class="bathrow"><span class="lbl">Bath tonight?</span>' + ['yes','no'].map(function(v){ return '<button class="btn btn-quiet" data-act="bath" data-k="' + viewK + '" data-v="' + v + '" aria-pressed="' + ((v === 'yes') === bathOn) + '"' + (((v === 'yes') === bathOn) ? ' style="background:var(--lamp);color:var(--page)"' : '') + '>' + BATH[v] + '</button>'; }).join('') + (bathOn ? '<span class="lbl">Starts ' + fmt12(pl.crib - routineLen(s) - s.bathMin) + '</span>' : '') + '</div>';
   h += '</section>';
   if (rec.counted || rec.paused) h += resultHTML(rec, P, 'Tonight');
   h += nudgesHTML(rec, P);
@@ -1391,7 +1424,7 @@ function historyHTML(){
   P.timeline.slice().reverse().forEach(function(r){
     var pl = r.planned, e = r.entry || {};
     var stepTxt = pl.fadeDone ? 'On his own' : 'Step ' + (pl.step + 1);
-    var sub = 'Night ' + pl.night + '. ' + stepTxt + '. Crib ' + fmt12(toMin(e.crib) != null ? toMin(e.crib) : pl.crib) + '.' + (r.dm && r.dm.total != null ? ' Naps ' + fmtDur(r.dm.total) + '.' : '') + (r.dm && r.dm.w3 != null ? ' Last stretch ' + fmtDur(r.dm.w3) + '.' : '');
+    var sub = 'Night ' + pl.night + '. ' + stepTxt + '. Lights out ' + fmt12(toMin(e.crib) != null ? toMin(e.crib) : pl.crib) + '.' + (r.dm && r.dm.total != null ? ' Naps ' + fmtDur(r.dm.total) + '.' : '') + (r.dm && r.dm.w3 != null ? ' Last stretch ' + fmtDur(r.dm.w3) + '.' : '');
     var chip, line;
     if (r.counted){ chip = '<span class="rchip ' + r.rating + '">' + RATING[r.rating] + '</span>'; line = summaryLine(e); }
     else if (r.paused){ chip = '<span class="rchip paused">Paused</span>'; line = 'Paused: ' + (e.pause || []).map(function(x){ return PAUSE[x].toLowerCase(); }).join(', ') + '.'; }
@@ -1428,7 +1461,7 @@ function planHTML(){
   h += '<section class="block"><h2>Bedtime, moving earlier</h2>';
   var times = []; for (var t = Math.max(P.base, pl.crib); t > P.target; t -= 15) times.push(t); times.push(P.target);
   h += '<div class="times">' + times.map(function(t){ var cls = t === pl.crib ? 'now' : (t > pl.crib ? 'done' : ''); return '<span class="' + cls + '">' + fmt12(t) + '</span>'; }).join('') + '</div>';
-  h += '<p class="small">Times are when he goes in the crib. The routine starts ' + (s.feedMin + s.booksMin + s.prayersMin) + ' minutes before. ' + (pl.unlocked ? 'Moving now.' : 'Starts after Step ' + (P.unlockIdx + 1) + '.') + '</p></section>';
+  h += '<p class="small">Times are when he goes in the crib. The routine starts ' + routineLen(s) + ' minutes before' + (s.bathPlan !== 'none' ? ', or ' + (routineLen(s) + s.bathMin) + ' on bath nights' : '') + '. ' + (pl.unlocked ? 'Moving now.' : 'Starts after Step ' + (P.unlockIdx + 1) + '.') + '</p></section>';
   h += '<section class="block"><h2>Where this is heading</h2>';
   var lines = [];
   if (!pl.fadeDone && proj.outIn > 0) lines.push('Out of the room (Step ' + STEPS.length + '): about ' + fmtDay(proj.outDate) + '.');
@@ -1491,7 +1524,8 @@ function guideHTML(){
     'The late start works because it matches when he’s truly sleepy. If he usually falls asleep well before 8:50 now, set an earlier start in Settings.'
   ], true);
   h += sec('The routine', [
-    'Same order every night: feed with the lights on, brush teeth, diaper and PJs, books, prayers, song, crib. About 30 to 45 minutes total.',
+    'Same order every night: bath (if it’s a bath night), feed with the lights on, brush teeth, diaper and PJs, books, prayers, song, crib. About 30 to 45 minutes total, plus bath.',
+    'Bath goes before the feed so milk stays early in the routine. Pick bath nights on the Tonight tab and the times shift to fit.',
     'The feed goes first, never last. If he starts dozing while eating, gently rouse him: burp, talk, switch sides.',
     'Dim the lights after the feed. No screens.',
     'Consistency is the medicine. More nights a week with the same routine means better sleep.',
@@ -1592,14 +1626,22 @@ function openLog(k){
   var h = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Log a night"><div class="sheet-in"><form id="logForm" data-k="' + k + '" novalidate>';
   h += '<div class="sheet-head"><div><p class="meta">Night ' + pl.night + ', ' + esc(fmtDay(k)) + '</p><h2>How did it go?</h2></div><button type="button" class="btn btn-quiet" data-act="close">Close</button></div>';
   h += '<p class="small">Planned: ' + esc(stepName) + ', in the crib by ' + fmt12(pl.crib) + '.</p>';
+  var bathVal = e.bath || (bathTonight(s0, k) ? 'yes' : 'no');
+  var did = e.nightDid || ((e.nightUse === 'step' || e.nightUse === 'mostly') ? ['step'] : []);
+  h += '<h3 class="logsec">Putting him down</h3><p class="logsec-note">From the start of the routine until he was asleep.</p>';
   h += '<fieldset><legend>Who did bedtime</legend><div class="chips">' + Object.keys(WHO).map(function(v){ return chip('who', v, WHO[v], who === v); }).join('') + '</div></fieldset>';
-  h += '<label class="field"><span>In the crib at</span><input type="time" name="crib" value="' + esc(e.crib || fromMin(pl.crib)) + '"></label>';
-  h += '<fieldset><legend>Minutes to fall asleep<span class="hint">From crib to asleep, a rough guess is fine.</span></legend><div class="chips">' + LATS.map(function(v){ return chip('latency', v, v === 60 ? '60+' : String(v), lat === v); }).join('') + '</div></fieldset>';
+  h += '<fieldset><legend>Bath tonight</legend><div class="chips">' + Object.keys(BATH).map(function(v){ return chip('bath', v, BATH[v], bathVal === v); }).join('') + '</div></fieldset>';
+  h += '<label class="field"><span>Lights out at<span class="hint">When the routine ended and you started rocking him or laid him down.</span></span><input type="time" name="crib" value="' + esc(e.crib || fromMin(pl.crib)) + '"></label>';
+  h += '<fieldset><legend>Minutes to fall asleep<span class="hint">From lights out to asleep, in your arms or in the crib. Pick 0 if he was already asleep. A rough guess is fine.</span></legend><div class="chips">' + LATS.map(function(v){ return chip('latency', v, v === 60 ? '60+' : String(v), lat === v); }).join('') + '</div></fieldset>';
+  h += '<fieldset><legend>Where he fell asleep</legend><div class="chips">' + Object.keys(WHERE).map(function(v){ return chip('where', v, WHERE[v], (e.where || ((pl.step === 0 && !pl.fadeDone) ? 'arms' : 'crib')) === v); }).join('') + '</div></fieldset>';
   h += '<fieldset><legend>Help he needed<span class="hint">Compared with tonight’s step.</span></legend><div class="chips">' + ['less','same','more','old'].map(function(v){ return chip('help', v, v === 'old' ? oldLabel : HELP[v], (e.help || 'same') === v); }).join('') + '</div></fieldset>';
-  h += '<fieldset><legend>Crying at bedtime</legend><div class="chips">' + Object.keys(CRY).map(function(v){ return chip('cry', v, CRY[v], e.cry === v); }).join('') + '</div></fieldset>';
-  h += '<div class="two"><fieldset><legend>Night wakings</legend>' + stepper('wakings', e.wakings || 0) + '</fieldset><fieldset><legend>Night feeds</legend>' + stepper('feeds', e.feeds || 0) + '</fieldset></div>';
-  h += '<fieldset><legend>Did night wakings get the same step?<span class="hint">Skip if he slept through.</span></legend><div class="chips">' + Object.keys(NIGHTUSE).map(function(v){ return chip('nightUse', v, NIGHTUSE[v], e.nightUse === v); }).join('') + '</div></fieldset>';
+  h += '<fieldset><legend>Crying while falling asleep<span class="hint">Just this first time going down, not the night wakings.</span></legend><div class="chips">' + Object.keys(CRY).map(function(v){ return chip('cry', v, CRY[v], e.cry === v); }).join('') + '</div></fieldset>';
+  h += '<h3 class="logsec">Overnight wakings</h3><p class="logsec-note">Everything after he first fell asleep. Skip the rest if he slept through.</p>';
+  h += '<div class="two"><fieldset><legend>Times he woke</legend>' + stepper('wakings', e.wakings || 0) + '</fieldset><fieldset><legend>Feeds</legend>' + stepper('feeds', e.feeds || 0) + '</fieldset></div>';
+  h += '<fieldset><legend>Longest crying at a waking</legend><div class="chips">' + Object.keys(CRY).map(function(v){ return chip('nightCry', v, CRY[v], e.nightCry === v); }).join('') + '</div></fieldset>';
+  h += '<fieldset><legend>What got him back to sleep<span class="hint">Pick all that happened.</span></legend><div class="chips">' + Object.keys(NIGHTDID).map(function(v){ return chip('nightDid', v, NIGHTDID[v], did.indexOf(v) >= 0, 'checkbox'); }).join('') + '</div></fieldset>';
   h += '<label class="field"><span>Up for the day at<span class="hint">The next morning. Naps go on the Day tab.</span></span><input type="time" name="wake" value="' + esc(e.wake || '') + '"></label>';
+  h += '<h3 class="logsec">Other</h3>';
   h += '<fieldset><legend>Pause this night?<span class="hint">Paused nights don’t count toward the plan.</span></legend><div class="chips">' + Object.keys(PAUSE).map(function(v){ return chip('pause', v, PAUSE[v], (e.pause || []).indexOf(v) >= 0, 'checkbox'); }).join('') + '</div></fieldset>';
   h += '<label class="field"><span>Notes</span><textarea name="notes" maxlength="1000">' + esc(e.notes || '') + '</textarea></label>';
   h += '<p class="err" id="logErr" role="alert"></p>';
@@ -1616,11 +1658,15 @@ function submitLog(form){
   var lat = fd.get('latency'); if (lat) entry.latency = parseInt(lat, 10);
   var help = fd.get('help'); if (help) entry.help = help;
   var cry = fd.get('cry'); if (cry) entry.cry = cry;
-  var nu = fd.get('nightUse'); if (nu) entry.nightUse = nu;
+  var bath = fd.get('bath'); if (bath) entry.bath = bath;
+  var where = fd.get('where'); if (where) entry.where = where;
+  var ncry = fd.get('nightCry'); if (ncry && entry.wakings) entry.nightCry = ncry;
+  var ndid = fd.getAll('nightDid'); if (ndid.length && entry.wakings) entry.nightDid = ndid;
+  var prevNU = (store.nights[k] || {}).nightUse; if (prevNU) entry.nightUse = prevNU;
   var wake = fd.get('wake'); if (toMin(wake) != null) entry.wake = wake;
   var prevE = store.nights[k] || {}; if (prevE.napEnd) entry.napEnd = prevE.napEnd;
   var notes = String(fd.get('notes') || '').trim(); if (notes) entry.notes = notes;
-  if (!entry.pause.length && (entry.latency == null || !entry.cry)){ $('#logErr').textContent = 'Pick the minutes to fall asleep and the crying, or mark the night as paused.'; return; }
+  if (!entry.pause.length && (entry.latency == null || !entry.cry)){ $('#logErr').textContent = 'Under Putting him down, pick the minutes to fall asleep and the crying, or mark the night as paused.'; return; }
   closeSheet();
   writeNight(k, entry).then(function(){ toast('Night saved.'); });
 }
@@ -1633,8 +1679,10 @@ function openSettings(){
   var h = '<div class="sheet" role="dialog" aria-modal="true" aria-label="Settings"><div class="sheet-in"><form id="setForm" novalidate>';
   h += '<div class="sheet-head"><h2>' + (first ? 'Set up the plan' : 'Settings') + '</h2><button type="button" class="btn btn-quiet" data-act="close">Close</button></div>';
   h += '<label class="field"><span>First night</span><input type="date" name="startDate" value="' + esc(s.startDate) + '"></label>';
-  h += '<label class="field"><span>Routine starts (night 1)<span class="hint">The feed. Pick a time when he’s really sleepy now. Your plan: 8:15 pm.</span></span><input type="time" name="routineStart" value="' + esc(s.routineStart) + '"></label>';
+  h += '<label class="field"><span>Bedtime feed starts (night 1)<span class="hint">Pick a time when he’s really sleepy now. Your plan: 8:15 pm. On bath nights, bath goes right before this.</span></span><input type="time" name="routineStart" value="' + esc(s.routineStart) + '"></label>';
   h += '<div class="two"><label class="field"><span>Feed (min)</span><input type="number" inputmode="numeric" name="feedMin" min="0" max="60" value="' + s.feedMin + '"></label><label class="field"><span>Teeth and PJs (min)</span><input type="number" inputmode="numeric" name="teethMin" min="0" max="20" value="' + s.teethMin + '"></label><label class="field"><span>Books (min)</span><input type="number" inputmode="numeric" name="booksMin" min="0" max="45" value="' + s.booksMin + '"></label><label class="field"><span>Prayers (min)</span><input type="number" inputmode="numeric" name="prayersMin" min="0" max="30" value="' + s.prayersMin + '"></label></div>';
+  h += '<fieldset><legend>Bath<span class="hint">On Some nights, pick bath or no bath on the Tonight tab.</span></legend><div class="chips">' + Object.keys(BATHPLAN).map(function(v){ return chip('bathPlan', v, BATHPLAN[v], s.bathPlan === v); }).join('') + '</div></fieldset>';
+  h += '<label class="field"><span>Bath (min)<span class="hint">From starting the bath until the feed starts.</span></span><input type="number" inputmode="numeric" name="bathMin" min="5" max="45" value="' + s.bathMin + '"></label>';
   h += '<label class="field"><span>Goal: in the crib by<span class="hint">7:00 pm puts him asleep around 7 to 7:30.</span></span><input type="time" name="targetCrib" value="' + esc(s.targetCrib) + '"></label>';
   h += '<label class="field"><span>He usually wakes for the day at</span><input type="time" name="wakeTime" value="' + esc(s.wakeTime) + '"></label>';
   h += '<fieldset><legend>Nights per step<span class="hint">Your plan: 3.</span></legend><div class="chips">' + [2,3,4].map(function(v){ return chip('nightsPerStep', v, String(v), s.nightsPerStep === v); }).join('') + '</div></fieldset>';
@@ -1654,7 +1702,7 @@ function openSettings(){
 }
 function submitSettings(form){
   var fd = new FormData(form), raw = {};
-  ['startDate','routineStart','feedMin','teethMin','booksMin','prayersMin','targetCrib','wakeTime','nightsPerStep','unlockAfter','feedPlan'].forEach(function(f){ var v = fd.get(f); if (v != null && v !== '') raw[f] = v; });
+  ['startDate','routineStart','feedMin','teethMin','booksMin','prayersMin','targetCrib','wakeTime','nightsPerStep','unlockAfter','feedPlan','bathPlan','bathMin'].forEach(function(f){ var v = fd.get(f); if (v != null && v !== '') raw[f] = v; });
   var s = normalizeSettings(raw);
   if (!s.startDate){ toast('Pick the first night.'); return; }
   closeSheet();
@@ -1697,7 +1745,7 @@ function dayContext(k){
   var naps = day.naps.map(function(n){ return { id:n.id, start:toMin(n.start), end:toMin(n.end), where:n.where, how:n.how }; }).filter(function(n){ return n.start != null; });
   var isToday = k === today, now = isToday ? minutesNow() : null;
   var plan = solveDay({ wake:wake, crib:crib, target:tgt, naps:naps, now:now });
-  var rt = routineTimes(s, crib);
+  var rt = routineTimes(s, crib, bathTonight(s, k));
   var feeds = planFeeds({ wake:wake, slots:plan.slots, routineStart:rt.start, logged:day.feeds, now:now });
   var stepName = rec ? (rec.planned.fadeDone ? 'He falls asleep on his own' : 'Step ' + (rec.planned.step + 1) + ', ' + STEPS[rec.planned.step].title) : 'Step 1, ' + STEPS[0].title;
   return { k:k, s:s, P:P, rec:rec, crib:crib, late:late, tgt:tgt, spot:spot, wake:wake, wakeKnown:wakeLogged != null, naps:naps, day:day, plan:plan, rt:rt, feeds:feeds, now:now, isToday:isToday, daycare:isDaycare(k), stepName:stepName };
@@ -1804,6 +1852,7 @@ function dayRows(c){
   if (c.plan.noRoom) rows.push({ t:c.plan.slots[0].end + 1, k:'nap', title:'No room for a second nap', sub:'Keep the afternoon calm. A short catnap is fine if he’s falling apart.', planned:true });
   c.day.feeds.forEach(function(f){ rows.push({ t:toMin(f.t), k:f.type === 'solids' ? 'meal' : 'milk', title:feedTitle(f), sub:'', actual:true, edit:'feed', id:f.id }); });
   c.feeds.list.forEach(function(x){ if (!x.covered && !x.fixed) rows.push({ t:x.t, k:x.cat, title:x.label, sub:'Suggested', planned:true }); });
+  if (c.rt.bath != null) rows.push({ t:c.rt.bath, k:'routine', title:'Bath', sub:'Then the bedtime feed.', planned:true });
   rows.push({ t:c.rt.start, k:'routine', title:'Routine: bedtime feed, lights on', sub:'Then teeth, books, prayers.', planned:true });
   rows.push({ t:c.crib, k:'crib', title:'In the crib', sub:c.stepName, planned:true });
   var order = { wake:0, milk:1, meal:2, nap:3, routine:4, crib:5 };
@@ -2037,6 +2086,7 @@ document.addEventListener('click', function(ev){
   else if (act === 'settings') openSettings();
   else if (act === 'del'){ var k = b.getAttribute('data-k'); closeSheet(); removeNight(k).then(function(){ toast('Night deleted.'); }); }
   else if (act === 'timer') startTimer(parseInt(b.getAttribute('data-sec'), 10));
+  else if (act === 'bath') setNight(b.getAttribute('data-k'), { bath:b.getAttribute('data-v') });
   else if (act === 'nadd') nightAdd(b.getAttribute('data-f'), parseInt(b.getAttribute('data-d'), 10));
   else if (act === 'chart'){ chartKind = b.getAttribute('data-kind'); renderAll(true); }
   else if (act === 'ev') addEvent(b.getAttribute('data-kind'));
